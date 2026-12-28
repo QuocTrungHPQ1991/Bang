@@ -137,20 +137,53 @@ const HOURS = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12];
 const plan = () => ({hours: D.c[0], stop: D.c[2] || "", wake: D.c[3] || "", ...set});
 const planned = () => Object.fromEntries(Object.entries(plan()).filter(([k, v]) => v !== ({hours: D.c[0], stop: D.c[2] || "", wake: D.c[3] || ""})[k]));
 const pair = n => String(n).padStart(2, "0");
-function at(key, title, say) {      // chọn giờ và phút; giờ để Tắt là không hẹn
-  const [h, m] = plan()[key].split(":"), option = (v, text, on) => `<option value="${v}" ${on ? "selected" : ""}>${text}</option>`;
-  const minutes = [...new Set([...Array(12).keys()].map(n => pair(n * 5)).concat(m || []))].sort();
-  return `<div class="row"><div class="grow"><div class="b">${title}</div><div class="s">${say}</div></div><select data-at="${key}" data-part="h" aria-label="${title}, giờ">${option("", "Tắt", !h)}${[...Array(24).keys()].map(n => option(pair(n), n + " giờ", h === pair(n))).join("")}</select>${h ? `<select data-at="${key}" data-part="m" aria-label="${title}, phút">${minutes.map(n => option(n, n, n === m)).join("")}</select>` : ""}</div>`;
+const WEEK = ["Chủ Nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"], DAYS = 7;
+const date = d => `${d.getFullYear()}-${pair(d.getMonth() + 1)}-${pair(d.getDate())}`, stamp = d => `${date(d)} ${pair(d.getHours())}:${pair(d.getMinutes())}`;
+const when = text => { const [y, mo, d, h, m] = text.split(/[- :]/).map(Number); return new Date(y, mo - 1, d, h, m); };        // "2026-12-29 01:30" theo giờ máy
+const spoken = d => `${WEEK[d.getDay()]} ${pair(d.getDate())}/${pair(d.getMonth() + 1)}, ${d.getHours() % 12 || 12}:${pair(d.getMinutes())} ${d.getHours() < 12 ? "AM" : "PM"}`;
+function at(key, title, say) {      // chọn ngày, giờ, phút, AM hay PM; ngày để Tắt là không hẹn
+  const v = plan()[key], d = v && when(v), option = (v, text, on) => `<option value="${v}" ${on ? "selected" : ""}>${text}</option>`, today = new Date();
+  const days = [...Array(DAYS + 1).keys()].map(n => new Date(today.getFullYear(), today.getMonth(), today.getDate() + n));
+  if (d && !days.some(x => date(x) === date(d))) days.unshift(d);
+  const box = (part, name, options) => `<select data-at="${key}" data-part="${part}" aria-label="${title}, ${name}">${options}</select>`;
+  const name = x => (date(x) === date(today) ? "Hôm nay, " : "") + `${WEEK[x.getDay()]} ${pair(x.getDate())}/${pair(x.getMonth() + 1)}`;
+  return `<div class="row" style="display:block"><div class="b">${title}</div><div class="s" style="margin-bottom:8px">${d ? `<b>${spoken(d)}</b>` : say}</div><div style="display:flex;flex-wrap:wrap;gap:8px">${box("d", "ngày", option("", "Tắt", !d) + days.map(x => option(date(x), name(x), d && date(x) === date(d))).join(""))}${d ? box("h", "giờ", [...Array(12).keys()].map(n => option(n, (n || 12) + " giờ", d.getHours() % 12 === n)).join("")) + box("m", "phút", [...new Set([...Array(12).keys()].map(n => n * 5).concat(d.getMinutes()))].sort((x, y) => x - y).map(n => option(n, pair(n) + " phút", n === d.getMinutes())).join("")) + box("a", "AM hay PM", option(0, "AM", d.getHours() < 12) + option(12, "PM", d.getHours() > 11)) : ""}</div></div>`;
+}
+function wrong() {                  // giờ hẹn sai chỗ nào, rỗng là được; app cũng kiểm lại như vậy
+  if (!D.c || !Object.keys(planned()).length) return "";
+  const p = plan(), now = new Date(), stop = p.stop && when(p.stop), wake = p.wake && when(p.wake), live = D.r !== "stop";
+  const end = stop || (live ? "hours" in planned() ? p.hours && new Date(+now + p.hours * 36e5) : D.c[1] && new Date(D.c[1] * 1000) : 0);
+  if ("stop" in planned() && stop && stop <= now) return `Giờ dừng ${spoken(stop)} đã qua, chọn lại nhé.`;
+  if ("wake" in planned() && wake && wake <= now) return `Giờ tự chạy lại ${spoken(wake)} đã qua, chọn lại nhé.`;
+  return wake && end && wake <= end ? `Giờ tự chạy lại phải sau giờ dừng (${spoken(end)}).` : "";
 }
 function timer(now) {               // hẹn giờ, chung cho mọi acc; app bản cũ không gửi D.c thì không hiện
   if (!D.c || !can) return "";
-  const p = plan(), moved = Object.keys(planned()).length, live = D.r !== "stop", day = t => clock(t) + (new Date(t * 1000).toDateString() === new Date().toDateString() ? "" : " " + new Date(t * 1000).toLocaleDateString("vi-VN", {day: "2-digit", month: "2-digit"}).replace("-", "/"));
-  const off = live && !moved && D.c[1] > now ? `Tự dừng lúc ${day(D.c[1])}` : p.stop ? `Chạy tới ${p.stop} rồi dừng` : p.hours ? `Chạy ${p.hours} giờ rồi dừng` : "Không giới hạn";
-  const on = !p.wake ? "" : !moved && D.c[4] > now ? ` · tự chạy lại lúc ${day(D.c[4])}` : ` · tự chạy lại lúc ${p.wake}`;
+  const p = plan(), moved = Object.keys(planned()).length, live = D.r !== "stop", dated = !!D.c[5], bad = wrong();
+  const off = live && !moved && D.c[1] > now ? `Tự dừng ${spoken(new Date(D.c[1] * 1000))}` : p.stop ? `Chạy tới ${dated ? spoken(when(p.stop)) : p.stop} rồi dừng` : p.hours ? `Chạy ${p.hours} giờ rồi dừng` : "Không giới hạn";
+  const on = p.wake ? `<br>Tự chạy lại ${dated ? spoken(when(p.wake)) : p.wake}` : "";
   return fold("gio", "Thời gian chạy", off + on, `<div class="row"><div class="grow"><div class="b" style="margin-bottom:8px">Chạy mấy giờ thì dừng</div><div class="pick">${HOURS.map(n => { const x = n ? p.hours === n : !p.hours && !p.stop; return `<button data-do="hours" data-v="${n}" class="${x ? "x" : ""}" aria-pressed="${x}">${n ? n + " giờ" : "Không giới hạn"}</button>`; }).join("")}</div></div></div>
-${at("stop", "Hoặc dừng lúc", "Giờ đồng hồ")}${at("wake", "Tự chạy lại lúc", "Một lần, sau khi hết giờ chạy")}
-<div class="row"><div class="s">${p.wake && live && !p.hours && !p.stop ? `<b class="bad">Cần chọn cả giờ dừng thì hẹn chạy lại mới có tác dụng.</b> ` : ""}Hết giờ app tự dừng cả ${D.a.length} acc, quân đang đào cứ đào xong tự về. Bấm Dừng hoặc Tạm dừng thì hẹn chạy lại bị huỷ. Máy tính phải đang bật.</div></div>`);
+${dated ? at("stop", "Hoặc dừng lúc", "Chọn ngày và giờ") + at("wake", "Tự chạy lại lúc", "Một lần, sau giờ dừng") : `<div class="row s">App trên máy còn là bản cũ nên chưa chọn được ngày giờ ở đây.</div>`}
+${bad ? `<div class="row bad" role="alert"><b>${bad}</b></div>` : ""}<div class="row"><div class="s">${p.wake && live && !p.hours && !p.stop ? `<b class="bad">Cần chọn cả giờ dừng thì hẹn chạy lại mới có tác dụng.</b> ` : ""}12 giờ AM là nửa đêm, 12 giờ PM là giữa trưa. Tới giờ app tự dừng cả ${D.a.length} acc, quân đang đào cứ đào xong tự về. Bấm Dừng hoặc Tạm dừng thì hẹn chạy lại bị huỷ. Máy tính phải đang bật.</div></div>`);
 }
+function troops(a, now) {           // đủ mọi đạo của một acc: {kind, p: g đi | m đào | b về | w chưa rõ giờ | f đánh man rợ | h ở thành, from, to}
+  const u = a.u, out = [];
+  a.q.forEach(([kind, p, from, to, end], n) => {
+    const back = u.b[n] || (p === "g" ? to - from : 0);
+    if (p === "g" && end && now >= to) [p, from, to] = ["m", to, end];
+    if (p === "m" && back && now >= to) [p, from, to] = ["b", to, to + back];
+    if (p === "w" || now < to) out.push({kind, p, from, to});
+  });
+  if (u.l) out.unshift({kind: "ally", p: "w"});
+  if (u.o >= 0 && D.r !== "stop") {             // app đang nhìn thấy cột quân: tin số đạo đó hơn giờ tính sẵn
+    while (out.length < u.o) out.push({p: "w"});
+    if (out.length > u.o) out.sort((x, y) => (y.p === "w") - (x.p === "w") || y.to - x.to).splice(u.o);
+  }
+  while (out.length < u.n) out.push({p: u.f ? "f" : "h"});
+  return out;
+}
+const farming = list => list.filter(t => t.p === "g" || t.p === "m" || t.p === "w").length;
+const fleet = (a, now) => { if (!a.u) return a.w && a.w !== "Nghỉ" ? esc(a.w) : ""; const list = troops(a, now), back = list.filter(t => t.p === "b").length; return a.m === "nghi" && !farming(list) ? "" : list.some(t => t.p === "f") ? "đang đánh man rợ" : `${farming(list)}/${a.u.n} đạo đang farm${back ? `, ${back} đang về` : ""}`; };
 const goods = a => a.j.filter(k => k !== "gem");
 const even = kinds => Object.fromEntries(kinds.map((k, i) => [k, [...Array(QUEUE).keys()].filter(n => n % kinds.length === i).length]));
 function farm(i, kind) {
@@ -193,7 +226,7 @@ function send(order) {
   if (Object.keys(a).length) data.a = a;
   const y = fortChange();
   if (y) data.y = y;
-  if (D.c && Object.keys(planned()).length) data.c = planned();
+  if (D.c && Object.keys(planned()).length && !wrong()) data.c = planned();
   if (order) data.do = order;
   if (!can) return;
   tg.sendData(JSON.stringify(data));          // Telegram đóng bảng và chuyển lựa chọn về bot
@@ -253,7 +286,7 @@ ${kinds.some(k => list.some(a => got(a, k))) ? chart(list, kinds, now) + `<div c
   },
   tong() {
     const [text, order, label] = {run:["Đang chạy","tamdung","Tạm dừng"], held:["Đang tạm dừng","chay","Chạy tiếp"], wait:["Đang chờ vì acc mở ở thiết bị khác","chay","Vào lại"], stop:["Đang dừng","chay","Chạy"]}[D.r];
-    const now = Date.now() / 1000, stale = now - D.t > 900, out = D.a.flatMap(a => a.q).filter(t => t[1] === "w" || Math.max(t[3], t[4]) > now), next = D.a.flatMap(a => a.q).map(t => t[4] || t[3]).filter(t => t > now).sort((x, y) => x - y)[0];
+    const now = Date.now() / 1000, stale = now - D.t > 900, out = D.a.flatMap(a => a.u ? troops(a, now).filter(t => "gmw".includes(t.p)) : a.q.filter(t => t[1] === "w" || Math.max(t[3], t[4]) > now)), next = D.a.flatMap(a => a.q).filter(t => t[1] !== "b").map(t => t[4] || t[3]).filter(t => t > now).sort((x, y) => x - y)[0];
     const ALL = ["lua","go","da","vang","gem"], have = (a, k) => k === "gem" ? a.g[0] : a.c ? a.c[["lua","go","da","vang"].indexOf(k)] : null, gain = (a, k) => k === "gem" ? a.g[1] || 0 : (a.d || {})[k] || 0;
     const sum = (f, k) => { const v = D.a.map(a => f(a, k)).filter(x => x != null); return v.length ? v.reduce((x, y) => x + y, 0) : null; };
     const gem = D.a.find(a => a.j[0] === "gem") || D.a.reduce((x, y) => y.g[1] > x.g[1] ? y : x), a = D.a[cur];
@@ -261,7 +294,7 @@ ${kinds.some(k => list.some(a => got(a, k))) ? chart(list, kinds, now) + `<div c
 <button class="row" data-do="tab" data-v="quan"><span class="grow s">${out.length} đạo ngoài mỏ${next ? ` · xong sớm nhất sau ${span(next - now)}` : ""}</span><span class="s">Từng đạo ›</span></button>${D.y ? `<div class="row"><div class="grow"><div class="b">Tập kết + Farm</div><div class="s ${D.y.on ? "on" : ""}">${esc(D.y.say)}</div></div>${can ? `<button class="btn" data-do="tab" data-v="phao">${D.y.on ? "Xem" : "Chọn"}</button>` : ""}</div>` : ""}</div>${note ? `<div class="s note bad" role="status">${esc(note)}</div>` : ""}
 ${news()}
 ${D.a.some(a => a.c) ? `<div class="card"><div class="row"><div class="grow b">Tài nguyên ${D.a.length} acc</div><span class="s">số xanh là hôm nay</span></div><div class="res">${ALL.map(k => `<div><svg viewBox="0 0 24 24" stroke="${COLOR[k]}" aria-hidden="true"><path d="${DRAW[k]}"/></svg><b style="color:${COLOR[k]}">${big(sum(have, k))}</b><span class="s on">+${big(sum(gain, k))}</span></div>`).join("")}</div></div>` : `<div class="card"><div class="sum"><div><b>${num(gem.g[0])}</b><span class="s">Gem</span></div><div><b class="on">+${num(D.a.reduce((n, a) => n + (a.g[1] || 0), 0))}</b><span class="s">Gem hôm nay</span></div><div><b>${D.a.filter(a => goods(a).length).length}</b><span class="s">Acc farm mỏ</span></div></div></div>`}
-<div class="card">${D.a.map((a, i) => `<div class="row"><div class="grow"><div class="two"><span class="b">${esc(a.n)}</span><span class="s">${a.p ? `AP ${num(a.p[0])}/${num(a.p[1])}` : "AP chưa đọc"}</span></div><div class="bar o"><i style="width:${a.p ? Math.min(100, 100 * a.p[0] / Math.max(1, a.p[1])) : 0}%"></i></div><div class="s">${esc(jobs(was[i]))}${a.w && a.w !== "Nghỉ" ? " · " + esc(a.w) : ""}</div>${a.b !== undefined ? `<div class="two s"><span>${a.b ? `Điểm hành vi ${a.b[2] ? `chưa đọc được lúc ${clock(a.b[2])}, số cũ ${a.b[0]}/100 ngày ${day(a.b[1])}` : `<b class="${a.b[0] >= 80 ? "on" : "bad"}">${a.b[0]}/100</b>, ghi nhận ${day(a.b[1])}`}` : "Điểm hành vi chưa đọc"}</span>${a.x > now ? `<span>ghé lại ${clock(a.x)}</span>` : ""}</div>` : ""}</div></div>`).join("")}</div>
+<div class="card">${D.a.map((a, i) => `<div class="row"><div class="grow"><div class="two"><span class="b">${esc(a.n)}</span><span class="s">${a.p ? `AP ${num(a.p[0])}/${num(a.p[1])}` : "AP chưa đọc"}</span></div><div class="bar o"><i style="width:${a.p ? Math.min(100, 100 * a.p[0] / Math.max(1, a.p[1])) : 0}%"></i></div><div class="s">${esc(jobs(was[i]))}${(f => f ? " · " + f : "")(fleet(a, now))}</div>${a.b !== undefined ? `<div class="two s"><span>${a.b ? `Điểm hành vi ${a.b[2] ? `chưa đọc được lúc ${clock(a.b[2])}, số cũ ${a.b[0]}/100 ngày ${day(a.b[1])}` : `<b class="${a.b[0] >= 80 ? "on" : "bad"}">${a.b[0]}/100</b>, ghi nhận ${day(a.b[1])}`}` : "Điểm hành vi chưa đọc"}</span>${a.x > now ? `<span>ghé lại ${clock(a.x)}</span>` : ""}</div>` : ""}</div></div>`).join("")}</div>
 ${seg()}<div class="card"><div class="row"><div class="grow b">Nhiệm vụ hôm nay</div><button class="s" data-do="tab" data-v="viec" style="padding:8px 0">Xem hết ›</button></div><div class="grid">${a.t.filter(t => t[1] !== "off").map(t => `<div>${icon(t[0])}<div style="min-width:0"><div class="b">${TASKS.find(x => x[0] === t[0])[1]}</div><div class="s ${MARK[t[1]][1]}">${t[1] === "ok" && t[3] ? "Xong lúc " + clock(t[3]) : soon(t) ? `<b>${esc(t[2])}</b>` : MARK[t[1]][0]}</div>${t[1] === "none" ? `<div class="s">${esc(seen(t))}</div>` : ""}</div></div>`).join("")}</div></div>${faults(a)}
 ${can ? `<button class="btn" style="width:100%;text-align:center" data-do="order" data-v="moi">Lấy số liệu mới</button>` : ""}`;
   },
@@ -272,14 +305,18 @@ ${can ? `<button class="btn" style="width:100%;text-align:center" data-do="order
 ${can ? `<button class="btn" style="width:100%;text-align:center" data-do="order" data-v="moi">Lấy số liệu mới</button>` : ""}`;
   },
   quan() {
-    const a = D.a[cur], now = Date.now() / 1000, SAY = {g:"Đang tới mỏ", m:"Đang đào", b:"Đang về thành", w:"Đang xem giờ"};
-    const rows = a.q.map(([kind, p, from, to, end], n) => {
-      if (p === "g" && end && now > to) [p, from, to] = ["m", to, end];
-      const left = to - now, done = p === "w" ? 0 : Math.max(0, Math.min(1, (now - from) / Math.max(1, to - from))), name = KIND[kind] || "";
-      const text = p !== "w" && left <= 0 ? {g:"Đã tới mỏ", m:"Đã đào xong", b:"Đã về thành"}[p] : SAY[p] + (p === "b" || p === "w" ? "" : " " + name.toLowerCase());
-      return `<div class="row lit">${icon(kind)}<div class="grow"><div class="two"><span class="b">Đạo ${n + 1} · ${esc(text)}</span><span class="s">${p === "w" || left <= 0 ? "" : "còn " + (left >= 3600 ? Math.floor(left / 3600) + " giờ " : "") + Math.max(1, Math.round(left % 3600 / 60)) + " phút"}</span></div><div class="bar ${p === "m" ? "" : "o"}"><i style="width:${done * 100}%"></i></div><div class="s">${p === "w" ? "App chưa đọc được giờ của đạo này" : `${{g:"Tới", m:"Xong", b:"Về"}[p]} lúc ${clock(to)}`}</div></div></div>`;
+    const a = D.a[cur], u = a.u, now = Date.now() / 1000, back = `<button class="s" data-do="tab" data-v="tong" style="padding:0 2px 12px">‹ Tổng quan</button>` + seg();
+    if (!u) return back + `<div class="card"><div class="row s">App trên máy còn là bản cũ. Cài bản mới thì trang này hiện đủ từng đạo quân.</div></div>`;
+    const about = u.e ? "khoảng " : "", list = troops(a, now), home = list.filter(t => t.p === "h").length;
+    const rows = list.map((t, n) => {
+      const name = (KIND[t.kind] || "").toLowerCase(), left = t.to - now, done = Math.max(0, Math.min(1, (now - t.from) / Math.max(1, t.to - t.from)));
+      const [text, say] = {g:["Đang đi tới mỏ " + name, `Tới mỏ ${about}${clock(t.to)}`], m:["Đang đào " + name, `Đào xong ${about}${clock(t.to)}, rồi tự về thành`], b:["Đào xong, đang về thành", `Về tới thành ${about}${clock(t.to)}`],
+        w:t.kind === "ally" ? ["Ở mỏ liên minh", "App không tính được giờ xong của mỏ này"] : ["Đang ở ngoài thành", "App chưa đọc được giờ của đạo này"], f:["Đang đánh man rợ", "Đánh xong tự về thành"], h:["Ở thành, chưa đi", "Lý do: " + esc(u.w)]}[t.p], timed = "gmb".includes(t.p);
+      return `<div class="row lit">${icon(t.kind || (t.p === "f" ? "campaign" : "land"))}<div class="grow"><div class="two"><span class="b ${t.p === "h" ? "s" : ""}">Đạo ${n + 1} · ${text}</span>${timed ? `<span class="s">còn ${span(left)}</span>` : ""}</div>${timed ? `<div class="bar ${t.p === "m" ? "" : "o"}"><i style="width:${done * 100}%"></i></div>` : ""}<div class="s">${say}</div></div></div>`;
     }).join("");
-    return `<button class="s" data-do="tab" data-v="tong" style="padding:0 2px 12px">‹ Tổng quan</button>` + seg() + `<div class="card">${rows || `<div class="row"><div class="s">${a.m === "nghi" ? "Acc này đang nghỉ." : a.m === "manro" ? "Acc này đang đánh man rợ, không có đạo đi farm." : "Chưa có đạo nào ngoài mỏ, hoặc app chưa ghé acc này."}</div></div>`}</div><div class="s note">Tính theo số liệu lúc ${clock(D.t)}, thời gian tự đếm lùi trong lúc bạn đang mở bảng.</div>`;
+    const state = {run:"App đang chạy" + (D.h ? `, đang ở acc ${esc(D.h)}` : ""), held:"App đang tạm dừng, chưa cử thêm đạo nào", wait:"App đang chờ vì acc mở ở thiết bị khác", stop:"App đang dừng, chưa cử thêm đạo nào"}[D.r];
+    return back + `<div class="card"><div class="row"><div class="grow"><div class="b" style="font-size:18px">${farming(list)}/${u.n} đạo đang farm${home ? `, ${home} đạo ở thành` : ""}</div><div class="s">${state}</div></div></div></div><div class="card">${rows}</div>
+<div class="s note">${u.e ? `Giờ có chữ "khoảng" là app ước tính từ lúc cử quân đi${u.s && u.o < 0 ? `, lần cuối app xem acc này là ${clock(u.s)}` : ""}. Tới lượt acc này app sẽ xem lại.` : "Giờ đọc thẳng từ game."} Số liệu lúc ${clock(D.t)}.</div>`;
   },
   farm() {
     const a = D.a[cur];
@@ -337,7 +374,8 @@ function draw() {
   if (fortChange()) who.push("pháo đài");
   if (D.c && Object.keys(planned()).length) who.push("thời gian chạy");
   $("save").hidden = !who.length || !can;
-  $("save").textContent = "Lưu thay đổi cho " + who.join(", ");
+  $("save").disabled = !!wrong();
+  $("save").textContent = wrong() ? "Chọn lại giờ hẹn rồi mới lưu được" : "Lưu thay đổi cho " + who.join(", ");
 }
 const DO = {
   acc: d => { cur = +d.i; }, hour: d => { hour = +d.v; }, view: d => { all = d.i === "-1"; if (!all) cur = +d.i; }, tab: d => { tab = d.v; open = ""; scrollTo(0, 0); }, farm: d => { cur = +d.i; farm(+d.i, d.v); }, move: d => move(+d.i, d.k, +d.v),
@@ -348,7 +386,15 @@ const DO = {
 document.addEventListener("change", e => {
   const key = e.target.dataset.at;
   if (!key) return;
-  const [h, m] = plan()[key].split(":"), v = e.target.value, next = e.target.dataset.part === "h" ? v && v + ":" + (m || "00") : h + ":" + v;
+  const v = e.target.value, part = e.target.dataset.part, now = new Date(), old = plan()[key], d = old && when(old);
+  let next = "";
+  if (part === "d" && v) {
+    const [year, month, day] = v.split("-").map(Number), later = new Date((Math.ceil(now / 3e5) + (key === "stop" ? 12 : 24)) * 3e5);
+    next = stamp(d ? new Date(year, month - 1, day, d.getHours(), d.getMinutes()) : v === date(now) ? date(later) === v ? later : new Date(year, month - 1, day, 23, 55) : new Date(year, month - 1, day, key === "stop" ? 1 : 7));
+  } else if (part !== "d") {
+    const h = part === "h" ? +v + (d.getHours() > 11 ? 12 : 0) : part === "a" ? d.getHours() % 12 + +v : d.getHours();
+    next = stamp(new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, part === "m" ? +v : d.getMinutes()));
+  }
   set = {...set, [key]: next, ...(key === "stop" && next ? {hours: 0} : {})};
   draw();
 });
