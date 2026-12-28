@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com">
+<title>ROK Farm</title>
+<!-- Trang xem. Số liệu nằm mã hoá ở kho khác, mã mở nằm sau dấu # của link nên GitHub không nhận được, xem web.py -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0c0d12;color:#f1f2f5;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:18px;max-width:1180px;margin:auto}
+h1{font-size:20px}.s{font-size:12.5px;color:#9a9eab}.ok{color:#35d39a}.warn{color:#ffb27a}
+.top,.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.top{margin-bottom:12px}
+.card{background:#14161d;border:1px solid #252833;border-radius:14px;margin-bottom:12px;padding:14px}.here{border-color:#2d8f6b}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{background:#1b1e27;border:1px solid #2b2f3b;border-radius:9px;padding:5px 11px;font-size:13px}.next{color:#ffc490;border-color:#7a4d29;background:#2c2118}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:12px}.grid>div{background:#1b1e27;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;min-width:0}.grid b{display:block;font-size:16px}.big b{font-size:19px}
+svg{fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.name{display:flex;gap:11px;align-items:center}.av{width:42px;height:42px;border-radius:50%;background:#3a2a1c;display:grid;place-items:center;color:#ffc490;font-weight:700;flex:none}
+.troop{display:grid;grid-template-columns:20px 28px 1fr 130px;gap:12px;align-items:center;padding:10px 2px;border-top:1px solid #21242e}.r{text-align:right}
+.bar{height:6px;border-radius:3px;background:#2a2d38;margin-top:7px;overflow:hidden}.bar i{display:block;height:6px;background:#35d39a}.bar.o i{background:#f0a055}
+details>summary{cursor:pointer;list-style:none;margin-top:12px;font-size:13.5px;color:#ffc490;padding:6px 2px}summary::-webkit-details-marker{display:none}summary:focus-visible{outline:2px solid #ffc490}summary::before{content:"› "}details[open]>summary::before{content:"⌄ "}
+.tasks{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0}
+@media(max-width:640px){body{padding:12px}.grid{grid-template-columns:repeat(3,1fr);gap:6px}.grid>div{padding:8px;gap:7px}.grid b,.big b{font-size:15px}.troop{grid-template-columns:28px 1fr 88px;gap:9px}.troop>:first-child{display:none}}
+</style>
+<main id="main"><p>Đang tải số liệu…</p></main>
+<script>
+"use strict";
+const KIND = {lua:["Lúa","#b8e05a"],go:["Gỗ","#e5a96b"],da:["Đá","#b9c4d6"],vang:["Vàng","#ffd166"],gem:["Gem","#ff7d72"]}, ALL = Object.keys(KIND);
+const DRAW = {gem:"M6 4h12l4 6-10 11L2 10zM2 10h20M9 10l3 11 3-11",lua:"M12 21V8M12 8c-3-1-3-4 0-6 3 2 3 5 0 6M12 14c-4 0-5-2-5-5 3 0 5 2 5 5M12 14c4 0 5-2 5-5-3 0-5 2-5 5M12 19c-4 0-5-2-5-5 3 0 5 2 5 5M12 19c4 0 5-2 5-5-3 0-5 2-5 5",go:"M8 6h11c2 0 3 3 3 6s-1 6-3 6H8M8 6c-2 0-4 3-4 6s2 6 4 6 4-3 4-6-2-6-4-6M8 10v4",da:"M3 18l3-9 6-4 6 3 3 10zM6 9l5 3 7-4M11 12l-1 6",vang:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10"};
+const TASK = {forge:"Lò rèn",help:"Trợ giúp",chest:"Rương miễn phí",dispatch:"Điều động",travel:"Du lịch",train:"Huấn luyện",heal:"Chữa lành",study:"Kiến thức",campaign:"Chinh phạt",donate:"Đóng góp",canyon:"Hẻm núi",scroll:"Vòng cuộn",greet:"Quà nhân vật",trade:"Trạm Dịch",quests:"Quà nhiệm vụ",ally:"Mỏ liên minh",land:"Lãnh thổ"};
+const SIGN = {ok:"✅",none:"➖",wait:"⏳",fail:"❌","":"⬜",off:"🚫"};
+const EVERY = 120000, FILE = "so-lieu.txt", LABEL = "rok-farm-1";
+const main = document.getElementById("main"), esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const icon = (k, n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" stroke="${KIND[k][1]}" aria-hidden="true"><path d="${DRAW[k]}"/></svg>`;
+const clock = t => new Date(t * 1000).toTimeString().slice(0, 5);
+const span = s => { const m = Math.max(1, Math.round(s / 60)); return m >= 60 ? `${Math.floor(m / 60)} giờ ${m % 60} phút` : `${m} phút`; };
+const short = v => v == null ? "–" : v >= 1e9 ? (v / 1e9).toFixed(1).replace(".", ",") + "B" : v >= 1e6 ? (v / 1e6).toFixed(1).replace(".", ",") + "M" : v >= 1e4 ? Math.round(v / 1e3) + "K" : Number(v).toLocaleString("vi-VN");
+const bytes = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/").replace(/\s/g, "")), c => c.charCodeAt(0));
+const args = new URLSearchParams(location.hash.slice(1)), repo = args.get("r") || "", code = args.get("k") || "";
+let D, key, note = "", open = {};
+
+async function load() {
+  try {
+    const r = await fetch(`https://api.github.com/repos/${repo}/contents/${FILE}`, {headers: {Accept: "application/vnd.github.raw+json"}, cache: "no-store"});
+    if (!r.ok) throw r.status === 404 ? "Chưa thấy số liệu trên kho. Kiểm tra phần Trang web theo dõi trong app." : r.status === 403 || r.status === 429 ? "GitHub đang giới hạn lượt xem từ mạng này, trang sẽ tự thử lại." : `GitHub báo lỗi ${r.status}, trang sẽ tự thử lại.`;
+    const raw = bytes(await r.text());
+    let plain;
+    try { plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: raw.slice(0, 12), additionalData: new TextEncoder().encode(LABEL)}, key, raw.slice(12)); }
+    catch (e) { throw "Link này đã cũ. Bấm Chép link xem trong app để lấy link mới."; }
+    D = JSON.parse(await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("deflate"))).text()); note = "";
+  } catch (e) { note = typeof e === "string" ? e : "Chưa tải được số liệu, trang sẽ tự thử lại."; }
+  draw();
+}
+function troop(t, n) {
+  let [kind, p, from, to, end, level] = t; const now = Date.now() / 1000;
+  if (p === "g" && end && now > to) [p, from, to] = ["m", to, end];
+  const left = to - now, over = p !== "w" && left <= 0, done = p === "w" ? 0 : Math.max(0, Math.min(1, (now - from) / Math.max(1, to - from)));
+  const say = over ? {g:"đã tới mỏ", m:"đã đào xong", b:"đã về thành"}[p] : {g:"đang tới mỏ", m:"đang đào", b:"đang về thành", w:"đang xem giờ"}[p];
+  return `<div class="troop"><span class="s">${n + 1}</span>${icon(KIND[kind] ? kind : "gem", 26)}<div><b>${KIND[kind] ? KIND[kind][0] : ""}${level ? " cấp " + Number(level) : ""}</b> <span class="s">${say}</span><div class="bar ${p === "m" ? "" : "o"}"><i style="width:${done * 100}%"></i></div></div><div class="r"><b>${p === "w" || over ? "–" : span(left)}</b><div class="s">${p === "w" ? "" : `${{g:"tới", m:"xong", b:"về"}[p]} ${clock(to)}`}</div></div></div>`;
+}
+const job = a => a.j.length ? (a.f ? "Đánh man rợ rồi farm " : "Farm ") + a.j.map(k => KIND[k][0].toLowerCase()).join(", ") : a.m === "manro" ? "Chỉ đánh man rợ" : "Nghỉ";
+const have = (a, k) => k === "gem" ? a.g[0] : a.c ? a.c[["lua","go","da","vang"].indexOf(k)] : null;
+const gain = (a, k) => k === "gem" ? a.g[1] || 0 : a.d[k] || 0;
+const sum = (f, k) => { const v = D.a.map(a => f(a, k)).filter(x => x != null); return v.length ? v.reduce((x, y) => x + y, 0) : null; };
+function draw() {
+  if (!D) { main.innerHTML = `<h1>ROK Farm</h1><p style="margin-top:12px">${esc(note)}</p>`; return; }
+  const now = Date.now() / 1000, old = now - D.t > 900, out = D.a.flatMap(a => a.q).filter(t => t[1] === "w" || Math.max(t[3], t[4]) > now), next = D.a.flatMap(a => a.q).map(t => t[4] || t[3]).filter(t => t > now).sort((x, y) => x - y)[0];
+  main.innerHTML = `<div class="top"><h1>ROK Farm</h1><div class="chips"><span class="chip ${D.r === "run" && !old ? "ok" : "warn"}">● ${old ? "App chưa gửi số liệu mới" : {run:"Đang chạy" + (D.h ? " ở Acc " + esc(D.h) : ""), held:"Đang tạm dừng", wait:"Đang chờ vì acc mở ở thiết bị khác", stop:"Đang dừng"}[D.r]}</span><span class="chip">${out.length} đạo ngoài mỏ</span>${next ? `<span class="chip">Xong sớm nhất: ${span(next - now)}</span>` : ""}<span class="chip s">Cập nhật ${clock(D.t)}</span></div></div>
+${note ? `<p class="warn" style="margin-bottom:12px" role="status">${esc(note)}</p>` : ""}
+<div class="card"><div class="head"><b>Tổng ${D.a.length} acc</b><span class="s">Số xanh là farm được từ 0 giờ hôm nay</span></div><div class="grid big">${ALL.map(k => `<div>${icon(k, 24)}<div><span class="s">${KIND[k][0]}</span><b style="color:${KIND[k][1]}">${short(sum(have, k))}</b><span class="s ok">+${short(sum(gain, k))}</span></div></div>`).join("")}</div></div>
+${D.a.map(a => { const away = a.q.filter(t => t[1] === "w" || Math.max(t[3], t[4]) > now).length; return `<div class="card ${a.k === D.h && D.r === "run" ? "here" : ""}"><div class="head"><div class="name"><div class="av">${esc(a.k)}</div><div><b>${esc(a.n)}</b><div class="s">${esc(job(a))}${a.p ? ` · AP ${short(a.p[0])}/${short(a.p[1])}` : ""}</div></div></div><div class="chips"><span class="chip">${away} đạo ngoài mỏ</span>${a.x > now ? `<span class="chip next">Ghé lại sau ${span(a.x - now)}</span>` : ""}${a.c ? `<span class="chip s">Đọc lúc ${clock(a.c[4])}</span>` : ""}</div></div>
+<div class="grid">${ALL.map(k => `<div title="${KIND[k][0]}">${icon(k, 19)}<b style="color:${KIND[k][1]}">${short(have(a, k))}</b></div>`).join("")}</div>
+${a.q.length ? `<details data-k="q${esc(a.k)}" ${open["q" + a.k] === false ? "" : "open"}><summary>Đạo quân</summary>${a.q.map(troop).join("")}</details>` : ""}
+<details data-k="t${esc(a.k)}" ${open["t" + a.k] ? "open" : ""}><summary>Nhiệm vụ hôm nay: ${a.t.filter(t => t[1] === "ok").length} đã xong${a.t.some(t => t[1] === "fail") ? `, ${a.t.filter(t => t[1] === "fail").length} lỗi` : ""}</summary><div class="tasks">${a.t.map(t => `<span class="chip">${SIGN[t[1]] || ""} ${TASK[t[0]] || esc(t[0])}</span>`).join("")}</div></details></div>`; }).join("")}
+<p class="s">Trang tự tải lại mỗi 2 phút, app gửi số liệu mới mỗi 5 phút. Tài nguyên là số trong thành, không gồm vật phẩm trong kho đạo cụ.</p>`;
+  document.querySelectorAll("details").forEach(d => d.addEventListener("toggle", () => { open[d.dataset.k] = d.open; }));
+}
+(async () => {
+  try {
+    if (!/^[\w-]+\/[\w.-]+$/.test(repo) || bytes(code).length !== 32) throw 0;
+    key = await crypto.subtle.importKey("raw", bytes(code), "AES-GCM", false, ["decrypt"]);
+  } catch (e) { note = "Mở trang bằng link lấy từ nút Chép link xem trong app."; return draw(); }
+  await load();
+  setInterval(() => { if (!document.hidden) load(); }, EVERY);
+  setInterval(() => { if (!document.hidden && D) draw(); }, 20000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() / 1000 - (D ? D.t : 0) > 300) load(); });
+})();
+</script>
+</html>
