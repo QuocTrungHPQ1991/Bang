@@ -140,14 +140,14 @@ const pair = n => String(n).padStart(2, "0");
 const WEEK = ["Chủ Nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"], DAYS = 7;
 const date = d => `${d.getFullYear()}-${pair(d.getMonth() + 1)}-${pair(d.getDate())}`, stamp = d => `${date(d)} ${pair(d.getHours())}:${pair(d.getMinutes())}`;
 const when = text => { const [y, mo, d, h, m] = text.split(/[- :]/).map(Number); return new Date(y, mo - 1, d, h, m); };        // "2026-12-29 01:30" theo giờ máy
-const spoken = d => `${WEEK[d.getDay()]} ${pair(d.getDate())}/${pair(d.getMonth() + 1)}, ${d.getHours() % 12 || 12}:${pair(d.getMinutes())} ${d.getHours() < 12 ? "AM" : "PM"}`;
+const spoken = d => `${d.getHours() % 12 || 12}:${pair(d.getMinutes())} ${d.getHours() < 12 ? "AM" : "PM"} ngày ${pair(d.getDate())}/${pair(d.getMonth() + 1)}/${d.getFullYear()}`;
 function at(key, title, say) {      // chọn ngày, giờ, phút, AM hay PM; ngày để Tắt là không hẹn
   const v = plan()[key], d = v && when(v), option = (v, text, on) => `<option value="${v}" ${on ? "selected" : ""}>${text}</option>`, today = new Date();
   const days = [...Array(DAYS + 1).keys()].map(n => new Date(today.getFullYear(), today.getMonth(), today.getDate() + n));
   if (d && !days.some(x => date(x) === date(d))) days.unshift(d);
   const box = (part, name, options) => `<select data-at="${key}" data-part="${part}" aria-label="${title}, ${name}">${options}</select>`;
-  const name = x => (date(x) === date(today) ? "Hôm nay, " : "") + `${WEEK[x.getDay()]} ${pair(x.getDate())}/${pair(x.getMonth() + 1)}`;
-  return `<div class="row" style="display:block"><div class="b">${title}</div><div class="s" style="margin-bottom:8px">${d ? `<b>${spoken(d)}</b>` : say}</div><div style="display:flex;flex-wrap:wrap;gap:8px">${box("d", "ngày", option("", "Tắt", !d) + days.map(x => option(date(x), name(x), d && date(x) === date(d))).join(""))}${d ? box("h", "giờ", [...Array(12).keys()].map(n => option(n, (n || 12) + " giờ", d.getHours() % 12 === n)).join("")) + box("m", "phút", [...new Set([...Array(12).keys()].map(n => n * 5).concat(d.getMinutes()))].sort((x, y) => x - y).map(n => option(n, pair(n) + " phút", n === d.getMinutes())).join("")) + box("a", "AM hay PM", option(0, "AM", d.getHours() < 12) + option(12, "PM", d.getHours() > 11)) : ""}</div></div>`;
+  const name = x => (date(x) === date(today) ? "Hôm nay, " : "") + `${WEEK[x.getDay()]} ${pair(x.getDate())}/${pair(x.getMonth() + 1)}/${x.getFullYear()}`;
+  return `<div class="row" style="display:block"><div class="b">${title}</div><div class="s" style="margin-bottom:8px">${d ? `<b>${spoken(d)}</b>` : say}</div><div style="display:flex;flex-wrap:wrap;gap:8px">${box("d", "ngày", option("", "Tắt", !d) + days.map(x => option(date(x), name(x), d && date(x) === date(d))).join(""))}${d ? box("h", "giờ", [...Array(12).keys()].map(n => option(n, (n || 12) + " giờ", d.getHours() % 12 === n)).join("")) + box("m", "phút", [...Array(60).keys()].map(n => option(n, pair(n) + " phút", n === d.getMinutes())).join("")) + box("a", "AM hay PM", option(0, "AM", d.getHours() < 12) + option(12, "PM", d.getHours() > 11)) : ""}</div></div>`;
 }
 function wrong() {                  // giờ hẹn sai chỗ nào, rỗng là được; app cũng kiểm lại như vậy
   if (!D.c || !Object.keys(planned()).length) return "";
@@ -160,8 +160,8 @@ function wrong() {                  // giờ hẹn sai chỗ nào, rỗng là đ
 function timer(now) {               // hẹn giờ, chung cho mọi acc; app bản cũ không gửi D.c thì không hiện
   if (!D.c || !can) return "";
   const p = plan(), moved = Object.keys(planned()).length, live = D.r !== "stop", dated = !!D.c[5], bad = wrong();
-  const off = live && !moved && D.c[1] > now ? `Tự dừng ${spoken(new Date(D.c[1] * 1000))}` : p.stop ? `Chạy tới ${dated ? spoken(when(p.stop)) : p.stop} rồi dừng` : p.hours ? `Chạy ${p.hours} giờ rồi dừng` : "Không giới hạn";
-  const on = p.wake ? `<br>Tự chạy lại ${dated ? spoken(when(p.wake)) : p.wake}` : "";
+  const off = live && !moved && D.c[1] > now ? `Tự dừng lúc ${spoken(new Date(D.c[1] * 1000))}` : p.stop ? `Chạy tới ${dated ? spoken(when(p.stop)) : p.stop} rồi dừng` : p.hours ? `Chạy ${p.hours} giờ rồi dừng` : "Không giới hạn";
+  const on = p.wake ? `<br>Tự chạy lại lúc ${dated ? spoken(when(p.wake)) : p.wake}` : "";
   return fold("gio", "Thời gian chạy", off + on, `<div class="row"><div class="grow"><div class="b" style="margin-bottom:8px">Chạy mấy giờ thì dừng</div><div class="pick">${HOURS.map(n => { const x = n ? p.hours === n : !p.hours && !p.stop; return `<button data-do="hours" data-v="${n}" class="${x ? "x" : ""}" aria-pressed="${x}">${n ? n + " giờ" : "Không giới hạn"}</button>`; }).join("")}</div></div></div>
 ${dated ? at("stop", "Hoặc dừng lúc", "Chọn ngày và giờ") + at("wake", "Tự chạy lại lúc", "Một lần, sau giờ dừng") : `<div class="row s">App trên máy còn là bản cũ nên chưa chọn được ngày giờ ở đây.</div>`}
 ${bad ? `<div class="row bad" role="alert"><b>${bad}</b></div>` : ""}<div class="row"><div class="s">${p.wake && live && !p.hours && !p.stop ? `<b class="bad">Cần chọn cả giờ dừng thì hẹn chạy lại mới có tác dụng.</b> ` : ""}12 giờ AM là nửa đêm, 12 giờ PM là giữa trưa. Tới giờ app tự dừng cả ${D.a.length} acc, quân đang đào cứ đào xong tự về. Bấm Dừng hoặc Tạm dừng thì hẹn chạy lại bị huỷ. Máy tính phải đang bật.</div></div>`);
