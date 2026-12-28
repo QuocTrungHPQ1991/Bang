@@ -86,7 +86,7 @@ const bytes = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/").
 const inflate = async raw => JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate"))).text());
 const can = !!tg && tg.platform !== "unknown";          // mở bằng nút trong Telegram mới gửi lệnh được, mở bằng link thì chỉ xem
 const part = name => (new RegExp(`[#&]${name}=([^&]+)`).exec(location.hash) || [])[1] || "";
-let D, was, tab = "tong", cur = 0, all = true, hour = null, open = "", word = "", note = "", key = null, fort, fortWas, goal = 10;
+let D, was, tab = "tong", cur = 0, lost = false, all = true, hour = null, open = "", word = "", note = "", key = null, fort, fortWas, goal = 10;
 
 async function load() {
   const m = /[#&?]s=([A-Za-z0-9_-]+)/.exec(location.href), repo = decodeURIComponent(part("r"));
@@ -175,7 +175,9 @@ function send(order) {
   const y = fortChange();
   if (y) data.y = y;
   if (order) data.do = order;
-  if (can) tg.sendData(JSON.stringify(data));          // Telegram đóng bảng và chuyển lựa chọn về bot
+  if (!can) return;
+  tg.sendData(JSON.stringify(data));          // Telegram đóng bảng và chuyển lựa chọn về bot
+  setTimeout(() => { lost = true; draw(); scrollTo(0, 0); }, 2500);          // bảng còn mở tức là Telegram không chuyển lệnh, vì bảng không mở bằng nút dưới khung chat
 }
 
 // ---- vẽ
@@ -295,7 +297,7 @@ ${fold("khac", "Khác", "Chỉ đánh man rợ, dừng hẳn app", wide(order("m
 };
 const faults = a => (a.e || []).length ? `<div class="card"><div class="row b">Lý do lỗi, ${esc(a.n)}</div>${a.e.map(([k, why, again]) => `<div class="row">${icon(k)}<div class="grow"><div class="b">${TASKS.find(t => t[0] === k)[1]}</div><div class="s bad">${esc(why)}</div><div class="s">${esc(again)}</div></div></div>`).join("")}</div>` : "";
 function draw() {
-  $("main").innerHTML = `<h1>${tab === "farm" ? "Farm tài nguyên" : tab === "phao" ? "Tập kết + Farm" : tab === "quan" ? "Đạo quân" : TITLES.find(t => t[0] === tab)[1]}</h1>` + VIEW[tab]();
+  $("main").innerHTML = `<h1>${tab === "farm" ? "Farm tài nguyên" : tab === "phao" ? "Tập kết + Farm" : tab === "quan" ? "Đạo quân" : TITLES.find(t => t[0] === tab)[1]}</h1>` + (lost ? `<div class="card" role="alert"><div class="row"><div class="grow"><div class="b bad">Lệnh chưa tới app</div><div class="s">Đóng bảng, về khung chat riêng với bot, bấm nút Mở bảng ở dưới ô nhắn tin rồi làm lại. Hoặc nhắn thẳng cho bot: tạm dừng</div></div></div></div>` : "") + VIEW[tab]();
   $("tabs").innerHTML = TITLES.filter(t => can || !["farm","phao","lenh"].includes(t[0]) && (t[0] !== "phao" || D.y)).map(([k, name]) => `<button data-do="tab" data-v="${k}" class="${k === (tab === "quan" ? "tong" : tab) ? "x" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${name}</button>`).join("");
   const who = D.a.filter(a => changes()[a.k]).map(short);
   if (fortChange()) who.push("pháo đài");
