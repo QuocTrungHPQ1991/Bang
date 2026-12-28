@@ -49,6 +49,7 @@ h1{font-size:18px;font-weight:600;margin:4px 2px 12px}
 .wide{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 13px}.wide .btn{text-align:center;padding:12px 6px;min-height:46px}.wide .full{grid-column:1/-1}.go{background:#e8924a;border-color:#e8924a;color:#1c1108}.stop{border-color:#7a3b34;color:#ff8a7a}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.day{display:flex;gap:8px;margin:0 0 12px}.day select{flex:1;min-width:0}.day .btn:disabled{opacity:.35}
 select{background:#1b1d27;color:inherit;border:1px solid #323543;border-radius:12px;padding:11px 10px;font:inherit}
 .av{display:inline-block;border-radius:50%;vertical-align:middle;background-repeat:no-repeat;box-shadow:0 0 0 1px #4a4e5c;flex:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .man{table-layout:fixed;font-size:13px}.man th,.man td{padding:9px 2px!important;text-align:center!important}.man th{font-size:11px;vertical-align:bottom}.man b,.man svg{padding:0!important}.man th svg{display:block;height:18px;width:18px;margin:0 auto 3px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.man td.open{padding:8px 14px 12px!important;text-align:left!important;background:#101218}.man tr[data-do]{cursor:pointer}
@@ -107,7 +108,7 @@ const bytes = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/").
 const inflate = async raw => JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate"))).text());
 const can = !!tg && tg.platform !== "unknown";          // mở bằng nút trong Telegram mới gửi lệnh được, mở bằng link thì chỉ xem
 const part = name => (new RegExp(`[#&]${name}=([^&]+)`).exec(location.hash) || [])[1] || "";
-let D, was, set = {}, tab = "tong", cur = 0, lost = false, all = true, hour = null, open = "", word = "", note = "", key = null, fort, fortWas, goal = 10, rep = "tai", past = 0, hunt = "", FACE = null;
+let D, was, set = {}, tab = "tong", cur = 0, lost = false, all = true, hour = null, open = "", word = "", note = "", key = null, fort, fortWas, goal = 10, rep = "tai", past = "", hunt = "", FACE = null;
 
 async function load() {
   const m = /[#&?]s=([A-Za-z0-9_-]+)/.exec(location.href), repo = decodeURIComponent(part("r"));
@@ -141,7 +142,7 @@ function take(got) {                // nhận số liệu mới nhưng giữ nh�
   if (got.av) keepFaces(got.av);
   const dirty = D && (Object.keys(changes()).length || fortChange()), old = D;
   if (!dirty || got.a.length !== old.a.length) { D = got; was = JSON.parse(JSON.stringify(D.a)); fort = JSON.parse(JSON.stringify(D.y || null)); fortWas = JSON.parse(JSON.stringify(fort)); return; }
-  got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e","z","l","u","d2"]) old.a[i][k] = a[k]; });
+  got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e","z","l","u","nd","sd"]) old.a[i][k] = a[k]; });
   for (const k of ["t","r","h","y","c","i"]) old[k] = got[k];
 }
 function fortChange() {
@@ -209,18 +210,43 @@ const fleet = (a, now) => { if (!a.u) return a.w && a.w !== "Nghỉ" ? esc(a.w) 
 const PACK = {lua:1000,go:1000,da:750,vang:500}, SPEED = {tocluyen:"Huấn luyện",tocchua:"Chữa lành",manh20:"Chưa rõ loại"};
 const LOOT = {tinhthe:"Tinh thể",cau10:"Sách kiến thức cấp 3",moi14:"Sách kiến thức cấp 1",ruong:"Rương tài nguyên cấp 1",danau:"Gỗ mun",quang:"Quặng sắt",gonau:"Da",moi16:"Da (xanh)",xuong:"Xương thú"};
 const speed = m => !m ? "0" : m >= 60 ? `${Math.floor(m / 60)}g${m % 60 ? String(m % 60).padStart(2, "0") : ""}` : m + "p";
+// Từng ngày: a.nd = [[ngày, [lúa, gỗ, đá, vàng tính bằng trăm, gem], man rợ, [phút app chạy, phút đầu, phút cuối], dòng chưa đọc được số, quãng chưa đọc thư], ...], ngày mới trước;
+// a.sd = [số ngày, ngày đầu, rồi như trên cho tổng mọi ngày], quãng chưa đọc thư khi đó là số ngày còn thiếu. past: "" là hôm nay, "all" là cộng dồn, còn lại là ngày
+const iso = d => `${d.getFullYear()}-${pair(d.getMonth() + 1)}-${pair(d.getDate())}`, dm = k => k.split("-").reverse().slice(0, 2).map(Number).join("/");
+const today = (back = 0) => { const d = new Date(D.t * 1000); return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - back)); };
+const dates = () => [...new Set([today(), ...D.a.flatMap(a => (a.nd || []).map(d => d[0]))])].filter(k => /^\d{4}-\d\d-\d\d$/.test(k)).sort().reverse();
+const record = (a, k = past) => k === "all" ? a.sd && a.sd[0] ? a.sd.slice(2) : null : ((a.nd || []).find(d => d[0] === (k || today())) || []).slice(1);
+const known = d => d && d.length ? d : null;
+const since = () => D.a.map(a => a.sd && a.sd[1]).filter(Boolean).sort()[0];
+const called = k => k === "all" ? `Cộng dồn từ ${dm(since() || today())}` : !k || k === today() ? "Hôm nay" : k === today(1) ? "Hôm qua" : `Ngày ${dm(k)}`;
+function picker() {                   // chọn ngày cho cả hai phần của Báo cáo
+  const list = dates(), at = list.indexOf(past || today()), sum = past === "all";
+  return `<div class="day"><button class="btn" data-do="past" data-v="${sum ? "" : list[at + 1] || ""}" aria-label="Ngày trước" ${sum || !list[at + 1] ? "disabled" : ""}>‹</button><select data-day="1" aria-label="Chọn ngày">${sum ? `<option selected>Mọi ngày</option>` : ""}${list.map((k, i) => `<option value="${k}" ${!sum && i === at ? "selected" : ""}>${called(k)}${i && k !== today(1) ? "" : ", " + dm(k)}</option>`).join("")}</select><button class="btn" data-do="past" data-v="${sum || at < 1 ? "" : list[at - 1]}" aria-label="Ngày sau" ${sum || at < 1 ? "disabled" : ""}>›</button><button class="btn ${sum ? "x" : ""}" data-do="past" data-v="${sum ? "" : "all"}" aria-pressed="${sum}">Cộng dồn</button></div>`;
+}
+const hm = m => m >= 60 ? `${Math.floor(m / 60)}g${m % 60 ? pair(m % 60) : ""}` : `${m}p`;
+const tr = (first, d, extra = "") => `<tr ${extra}><td>${first}</td>${RSS.map((k, i) => `<td ${d && d[0][i] ? `style="color:${COLOR[k]}"` : `class="s"`}>${d ? big(worth(k, d[0][i])) : "–"}</td>`).join("")}<td>${d && d[2][0] ? hm(d[2][0]) : "–"}</td></tr>`;
+const plus = list => list.filter(known).reduce((x, d) => [x[0].map((n, i) => n + d[0][i]), 0, [x[2][0] + d[2][0], x[2][0] ? Math.min(x[2][1], d[2][0] ? d[2][1] : 1440) : d[2][1], Math.max(x[2][2], d[2][2])]], [[0, 0, 0, 0, 0], 0, [0, 0, 0]]);
+function ledger() {                 // tài nguyên của một ngày đã qua, hoặc cộng dồn mọi ngày
+  const sum = past === "all", days = D.a.map(a => [a, known(record(a))]), total = plus(days.map(d => d[1])), head = first => `<tr><th><span class="s">${first}</span></th>${RSS.map(k => `<th><svg viewBox="0 0 24 24" stroke="${COLOR[k]}" aria-hidden="true"><path d="${DRAW[k]}"/></svg>${KIND[k]}</th>`).join("")}<th><svg viewBox="0 0 24 24" stroke="#7cc7ff" aria-hidden="true"><path d="${DRAW.speed}"/></svg>App chạy</th></tr>`;
+  const gaps = days.flatMap(([a, d]) => !d ? [] : [...(sum ? d[4] ? [`${d[4]} ngày có quãng chưa đọc thư`] : [] : d[4].length ? [`chưa đọc thư ${d[4].map(([x, y]) => `${minute(x)}–${y === 1440 ? "24:00" : minute(y)}`).join(", ")}`] : []), ...(d[3] ? [`${d[3]} dòng thư chưa đọc được số nên chưa cộng`] : [])].map(t => `<div class="row">${who(a)}<span class="grow s bad">${t}</span></div>`));
+  const list = sum ? dates() : [], had = Math.max(...D.a.map(a => a.sd ? a.sd[0] : 0));
+  return `<div class="card"><div class="row"><div class="grow b">${called(past)}</div><span class="s">${sum ? `${had} ngày có số liệu` : total[2][0] ? `chạy từ ${minute(total[2][1])} đến ${total[2][2] === 1440 ? "24:00" : minute(total[2][2])}` : "app không chạy"}</span></div><table class="tab man">${head("Acc")}${days.map(([a, d]) => tr(who(a, 30), d)).join("")}${tr("Cộng", total, 'class="b"')}</table></div>
+${gaps.length ? `<div class="card">${gaps.join("")}</div>` : ""}
+${sum ? `<div class="card"><table class="tab man">${head("Ngày")}${list.map(k => tr(`<b>${dm(k)}</b>`, plus(D.a.map(a => record(a, k))), `data-do="past" data-v="${k}" role="button"`)).join("")}</table>${list.length < had ? `<div class="row s">Các ngày cũ hơn đã nằm trong phần cộng dồn.</div>` : ""}</div>` : ""}
+<div class="s note">Tài nguyên theo thư thu gom, xếp theo giờ quân về thành. App chạy là thời gian app làm việc ở acc đó. 6g20 là 6 giờ 20 phút.${sum ? " Chạm vào một ngày để xem từng acc." : ""}</div>`;
+}
 function hunts() {                  // mục Đánh man rợ trong Báo cáo: mỗi acc một dòng, chạm vào dòng để xem chi tiết
-  const list = D.a.filter(a => a.d2), kinds = Object.keys(PACK), day = a => a.d2[past], none = d => !d[0] && !d[3] && !d[4];
+  const list = D.a.filter(a => a.nd), kinds = Object.keys(PACK), of = a => (known(record(a)) || [0, [0, 0, 0, 0, 0, 0, {}]])[1], none = d => !d[0] && !d[3] && !d[4];
   const cells = d => [num(d[0]), ...kinds.map(k => big((d[6][k] || 0) * PACK[k])), speed(Object.keys(SPEED).reduce((n, k) => n + (d[6][k] || 0), 0))];
-  const sum = list.map(day).reduce((x, y) => [x[0] + y[0], 0, 0, 0, 0, 0, Object.entries(y[6]).reduce((o, [k, n]) => ({...o, [k]: (o[k] || 0) + n}), x[6])], [0, 0, 0, 0, 0, 0, {}]);
+  const sum = list.map(of).reduce((x, y) => [x[0] + y[0], 0, 0, 0, 0, 0, Object.entries(y[6]).reduce((o, [k, n]) => ({...o, [k]: (o[k] || 0) + n}), x[6])], [0, 0, 0, 0, 0, 0, {}]);
   const more = d => {
     const fast = Object.keys(SPEED).filter(k => d[6][k]), rest = Object.keys(d[6]).filter(k => !PACK[k] && !SPEED[k] && k !== "gem").sort((x, y) => (y in LOOT) - (x in LOOT) || d[6][y] - d[6][x]), pair = (name, text) => `<div class="two" style="padding:3px 0"><span class="s">${name}</span><span>${text}</span></div>`;
-    return none(d) ? `<div class="s">${past ? "Hôm qua" : "Hôm nay"} chưa đánh đợt nào.</div>` : pair("Số đợt", num(d[3])) + pair("Điểm hành động", num(d[1])) + pair("Thời gian đánh", d[2] ? span(d[2]) : "0") + pair("Đọc thư gần nhất", d[4] ? clock(d[4]) : "chưa đọc") + (d[6].gem ? pair("Gem (số gói)", num(d[6].gem)) : "")
+    return none(d) ? `<div class="s">${past === "all" ? "Chưa" : called(past) + (past ? " không" : " chưa")} đánh đợt nào.</div>` : pair("Số đợt", num(d[3])) + pair("Điểm hành động", num(d[1])) + pair("Thời gian đánh", d[2] ? span(d[2]) : "0") + pair("Đọc thư gần nhất", d[4] ? past === "all" ? day(d[4]) : clock(d[4]) : "chưa đọc") + (d[6].gem ? pair("Gem (số gói)", num(d[6].gem)) : "")
       + fast.map(k => pair("Tăng tốc: " + SPEED[k].toLowerCase(), span(d[6][k] * 60))).join("") + rest.map(k => pair(LOOT[k] || "Món chưa nhận ra", num(d[6][k]))).join("") + (d[5] ? `<div class="s bad" style="padding-top:4px">${d[5]} ô trong thư chưa đọc được số nên chưa cộng</div>` : "");
   };
   const head = [["campaign", "Man rợ", "#ffc490"], ...kinds.map(k => [k, KIND[k], COLOR[k]]), ["speed", "Tăng tốc", "#7cc7ff"]];
   return `<div class="card"><table class="tab man"><tr><th><span class="s">Acc</span></th>${head.map(([k, name, c]) => `<th><svg viewBox="0 0 24 24" stroke="${c}" aria-hidden="true"><path d="${DRAW[k]}"/></svg>${name}</th>`).join("")}</tr>
-${list.map(a => `<tr data-do="hunt" data-v="${a.k}" role="button" aria-expanded="${hunt === a.k}"><td>${who(a, 30)}</td>${cells(day(a)).map(t => `<td>${none(day(a)) ? "–" : t}</td>`).join("")}</tr>${hunt === a.k ? `<tr><td colspan="7" class="open">${more(day(a))}</td></tr>` : ""}`).join("")}
+${list.map(a => `<tr data-do="hunt" data-v="${a.k}" role="button" aria-expanded="${hunt === a.k}"><td>${who(a, 30)}</td>${cells(of(a)).map(t => `<td>${none(of(a)) ? "–" : t}</td>`).join("")}</tr>${hunt === a.k ? `<tr><td colspan="7" class="open">${more(of(a))}</td></tr>` : ""}`).join("")}
 <tr class="b"><td>Cộng</td>${cells(sum).map(t => `<td><b>${t}</b></td>`).join("")}</tr></table></div>
 <div class="s note">Chạm vào một dòng để xem tăng tốc từng loại và món khác. Số liệu lấy từ báo cáo trong thư, xếp theo ngày đọc thư. 6g20 là 6 giờ 20 phút.</div>`;
 }
@@ -308,9 +334,10 @@ const chart = (list, kinds, now) => {
 };
 const VIEW = {
   bao() {
-    const kinds2 = D.a.some(a => a.d2) ? `<div class="seg two">${[["tai","Tài nguyên"],["man","Đánh man rợ"]].map(([k, name]) => `<button data-do="rep" data-v="${k}" class="${rep === k ? "x" : ""}" aria-pressed="${rep === k}">${name}</button>`).join("")}</div>` : "";
-    if (kinds2 && rep === "man") return kinds2 + `<div class="seg two">${["Hôm nay","Hôm qua"].map((name, n) => `<button data-do="past" data-v="${n}" class="${past === n ? "x" : ""}" aria-pressed="${past === n}">${name}</button>`).join("")}</div>` + hunts();
-    const top = `<div class="seg ${D.a.length === 3 ? "four" : ""}"><button data-do="view" data-i="-1" class="${all ? "x" : ""}" aria-pressed="${all}">Cả ${D.a.length} acc</button>${D.a.map((a, i) => `<button data-do="view" data-i="${i}" class="${!all && i === cur ? "x" : ""}" aria-pressed="${!all && i === cur}">${who(a)}</button>`).join("")}</div>${kinds2}`;
+    const kinds2 = D.a.some(a => a.nd) ? `<div class="seg two">${[["tai","Tài nguyên"],["man","Đánh man rợ"]].map(([k, name]) => `<button data-do="rep" data-v="${k}" class="${rep === k ? "x" : ""}" aria-pressed="${rep === k}">${name}</button>`).join("")}</div>` : "";
+    if (kinds2 && rep === "man") return kinds2 + picker() + hunts();
+    if (kinds2 && past) return kinds2 + picker() + ledger();
+    const top = `<div class="seg ${D.a.length === 3 ? "four" : ""}"><button data-do="view" data-i="-1" class="${all ? "x" : ""}" aria-pressed="${all}">Cả ${D.a.length} acc</button>${D.a.map((a, i) => `<button data-do="view" data-i="${i}" class="${!all && i === cur ? "x" : ""}" aria-pressed="${!all && i === cur}">${who(a)}</button>`).join("")}</div>`;
     if (!D.a.some(a => a.z)) return `<div class="card"><div class="row s">App chưa gửi số liệu báo cáo. Cập nhật app rồi mở lại bảng.</div></div>`;
     const list = (all ? D.a : [D.a[cur]]).filter(a => a.z), t = new Date(D.t * 1000), now = t.getHours() * 60 + t.getMinutes(), kinds = RSS.filter(k => list.some(a => got(a, k) || worth(k, a.z[3][RSS.indexOf(k)])));
     const goods = kinds.filter(k => k !== "gem"), sum = kinds.map(k => [k, total(list, a => got(a, k)), total(list, a => rate(a, k))]), hours = [];
@@ -321,7 +348,7 @@ const VIEW = {
       const more = seen.length && part.length ? late.join(", ") : "", prev = hours[hours.length - 1], idle = !kinds.some(k => total(list, a => got(a, k, h)));
       if (prev && idle && prev.idle && prev.cells === cells && prev.more === more) prev.from = h; else hours.push({from:h, to:h, cells, more, idle});          // nhiều giờ liền giống nhau thì gộp một dòng
     }
-    return `${top}
+    return `${kinds2 ? kinds2 + picker() : ""}${top}
 <div class="card"><div class="row"><div class="grow b">${all && list.length > 1 ? `Cả ${list.length} acc` : who(list[0])} thu hôm nay</div><span class="s">theo thư trong game</span></div>${sum.length ? `<table class="tab"><tr><th>Loại</th><th>Hôm nay</th><th>Mỗi giờ</th><th>Hôm qua</th></tr>${sum.map(([k, n, r]) => `<tr><td>${KIND[k]}</td><td style="color:${COLOR[k]}"><b>${big(n)}</b></td><td>${big(Math.round(r))}</td><td class="s">${big(total(list, a => worth(k, a.z[3][RSS.indexOf(k)])))}</td></tr>`).join("")}${goods.length > 1 ? `<tr><td class="b">Tổng RSS</td><td class="b">${big(total(list, a => goods.reduce((n, k) => n + got(a, k), 0)))}</td><td class="b">${big(Math.round(total(list, a => goods.reduce((n, k) => n + rate(a, k), 0))))}</td><td class="s">${big(total(list, a => goods.reduce((n, k) => n + worth(k, a.z[3][RSS.indexOf(k)]), 0)))}</td></tr>` : ""}</table>` : `<div class="row s">Hôm nay chưa đọc được thư thu gom nào.</div>`}</div>
 <div class="card">${list.map(a => `<div class="row" ${all ? `data-do="view" data-i="${D.a.indexOf(a)}" style="cursor:pointer"` : ""}><div class="grow"><div class="two"><span class="b">${who(a)}</span><span class="s">${lastRead(a) === null ? "hôm nay chưa đọc thư" : "đọc thư lúc " + minute(lastRead(a))}</span></div><div>${RSS.filter(k => got(a, k)).map(k => `<b style="color:${COLOR[k]}">${big(got(a, k))}</b> ${KIND[k].toLowerCase()}`).join(" · ") || `<span class="s">${lastRead(a) === null ? "Chưa có số liệu" : "Chưa thu được gì"}</span>`}</div>${RSS.some(k => got(a, k)) ? `<div class="s">Trung bình mỗi giờ: ${RSS.filter(k => got(a, k)).map(k => `${big(Math.round(rate(a, k)))} ${KIND[k].toLowerCase()}`).join(", ")}</div>` : ""}${a.z[2] ? `<div class="s bad">${a.z[2]} dòng thư chưa đọc được số nên chưa cộng</div>` : ""}</div>${all ? `<span class="s">›</span>` : ""}</div>`).join("")}</div>
 ${kinds.some(k => list.some(a => got(a, k))) ? chart(list, kinds, now) + `<div class="card">${fold("bang", "Bảng số từng giờ", "Mọi con số của biểu đồ", `<table class="tab"><tr><th>Từ</th>${kinds.map(k => `<th style="color:${COLOR[k]}">${KIND[k]}</th>`).join("")}</tr>${hours.map(r => `<tr><td>${minute(r.from * 60)}${r.to > r.from ? "–" + minute(r.to * 60 + 60) : ""}</td>${r.cells}</tr>${r.more ? `<tr><td class="s" colspan="${kinds.length + 1}" style="border:0;padding-top:0;text-align:left">${r.more}</td></tr>` : ""}`).join("")}</table>`)}</div>` : ""}
@@ -423,10 +450,11 @@ function draw() {
 const DO = {
   acc: d => { cur = +d.i; }, hour: d => { hour = +d.v; }, view: d => { all = d.i === "-1"; if (!all) cur = +d.i; }, tab: d => { tab = d.v; open = ""; scrollTo(0, 0); }, farm: d => { cur = +d.i; farm(+d.i, d.v); }, move: d => move(+d.i, d.k, +d.v),
   fight: d => { D.a[d.i].f = D.a[d.i].f ? 0 : 1; }, rule: d => { D.a[cur].r[d.k] = +d.v; }, open: d => { open = open === d.v ? "" : d.v; }, order: d => { if (d.v !== "dung" || word === "dung") send(d.v); else { word = "dung"; ask(); } },
-  diary: d => { cur = +d.i; tab = "nhat"; scrollTo(0, 0); }, hours: d => { set = {...set, hours: +d.v, stop: ""}; }, rep: d => { rep = d.v; }, past: d => { past = +d.v; }, hunt: d => { hunt = hunt === d.v ? "" : d.v; }, role: d => { fort.vai[d.k] = d.v; }, team: d => { fort.doi[d.k] = +d.v; }, level: d => { fort.cap = +d.v; }, goal: d => { goal = +d.v; },
+  diary: d => { cur = +d.i; tab = "nhat"; scrollTo(0, 0); }, hours: d => { set = {...set, hours: +d.v, stop: ""}; }, rep: d => { rep = d.v; }, past: d => { past = d.v === today() ? "" : d.v; }, hunt: d => { hunt = hunt === d.v ? "" : d.v; }, role: d => { fort.vai[d.k] = d.v; }, team: d => { fort.doi[d.k] = +d.v; }, level: d => { fort.cap = +d.v; }, goal: d => { goal = +d.v; },
   task: d => { if (!can) return; const a = D.a[cur]; a.o = a.o.includes(d.v) ? a.o.filter(t => t !== d.v) : [...a.o, d.v]; }
 };
 document.addEventListener("change", e => {
+  if (e.target.dataset.day) { past = e.target.value === today() ? "" : e.target.value; draw(); return; }
   const key = e.target.dataset.at;
   if (!key) return;
   const v = e.target.value, part = e.target.dataset.part, now = new Date(), old = plan()[key], d = old && when(old);
