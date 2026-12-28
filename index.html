@@ -37,11 +37,12 @@ h1{font-size:18px;font-weight:600;margin:4px 2px 12px}
 .step{display:flex;align-items:center;gap:12px}.step button{width:44px;height:44px;border-radius:10px;background:#1e212b;border:1px solid #363a47;text-align:center;font-size:20px}.step button:disabled{opacity:.35}
 .sum{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:12px 0}.sum b{display:block;font-size:18px}.sum div+div{border-left:1px solid #252833}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:13px 8px;padding:12px 13px 14px}.grid>div{display:flex;gap:9px;align-items:center;font-size:13.5px;min-width:0}.grid .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px 13px}.steps div{border-radius:10px;background:#1b1e27;border:1px solid #2b2f3b;text-align:center;padding:9px 4px;font-size:13px;color:#9a9eab}.steps small{display:block;font-size:11.5px;font-weight:400}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#35d39a}
 .foot{position:fixed;left:0;right:0;bottom:0;background:#0c0d12;border-top:1px solid #252833;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
 .foot>*{max-width:536px;margin:auto}
 .save{display:block;width:100%;background:#e8924a;color:#1c1108;border-radius:12px;text-align:center;font-weight:700;padding:13px;font-size:16px;margin-bottom:8px}
-.tabs{display:flex}.tabs button{flex:1;text-align:center;padding:9px 0;color:#9a9eab;font-size:13px;white-space:nowrap;border-radius:9px}.tabs .x{border:0}
+.tabs{display:flex}.tabs button{flex:1 1 auto;text-align:center;padding:9px 0;color:#9a9eab;font-size:12.5px;white-space:nowrap;border-radius:9px}.tabs .x{border:0}
 .res{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:12px 10px;text-align:center}.res svg{width:22px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.res b{display:block;font-size:14.5px}.res .s{font-size:11.5px}
 .wide{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 13px}.wide .btn{text-align:center;padding:12px 6px;min-height:46px}.wide .full{grid-column:1/-1}.go{background:#e8924a;border-color:#e8924a;color:#1c1108}.stop{border-color:#7a3b34;color:#ff8a7a}
 [hidden]{display:none!important}
@@ -61,10 +62,12 @@ const MORE = {forge:"ren", train:"cap", trade:"tram"};          // nhiệm vụ 
 const KINDS = [["gem","Gem"],["lua","Lúa"],["go","Gỗ"],["da","Đá"],["vang","Vàng"]], KIND = Object.fromEntries(KINDS);
 const DRAW = {gem:"M6 4h12l4 6-10 11L2 10zM2 10h20M9 10l3 11 3-11",lua:"M12 21V8M12 8c-3-1-3-4 0-6 3 2 3 5 0 6M12 14c-4 0-5-2-5-5 3 0 5 2 5 5M12 14c4 0 5-2 5-5-3 0-5 2-5 5M12 19c-4 0-5-2-5-5 3 0 5 2 5 5M12 19c4 0 5-2 5-5-3 0-5 2-5 5",go:"M8 6h11c2 0 3 3 3 6s-1 6-3 6H8M8 6c-2 0-4 3-4 6s2 6 4 6 4-3 4-6-2-6-4-6M8 10v4",da:"M3 18l3-9 6-4 6 3 3 10zM6 9l5 3 7-4M11 12l-1 6",vang:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10",
  forge:"M4 20l9-9M11 5l7 7M14 3l6 6-3 3-7-7z",help:"M7 12V6a1.5 1.5 0 0 1 3 0v5V4a1.5 1.5 0 0 1 3 0v7V6a1.5 1.5 0 0 1 3 0v8c0 5-2 7-5 7-4 0-5-3-7-7 1-2 2-1 3-2",chest:"M3 10h18v10H3zM3 10c0-4 2-5 4-5h10c2 0 4 1 4 5M10 10v4h4v-4",dispatch:"M5 21V4h13l-3 4 3 4H5",travel:"M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14",train:"M4 4l14 14M20 4 6 18M4 16l4 4M20 16l-4 4",heal:"M12 20C4 15 3 11 3 8.500a4.500 4.500 0 0 1 9-1.500 4.500 4.500 0 0 1 9 1.500c0 2.500-1 6.500-9 11.500M12 9v6M9 12h6",study:"M4 5c3 0 6 0 8 2 2-2 5-2 8-2v13c-3 0-6 0-8 2-2-2-5-2-8-2zM12 7v13",campaign:"M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z",donate:"M12 3l3 6 6 1-4.500 4.500 1 6.500-5.500-3-5.500 3 1-6.500L3 10l6-1z",canyon:"M2 19l6-11 4 7 3-5 7 9zM17 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4",scroll:"M6 4h11v13a3 3 0 0 0 3 3H9a3 3 0 0 1-3-3zM9 9h5M9 13h5",greet:"M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c0-5 4-7 8-7s8 2 8 7",trade:"M5 8h14l1 13H4zM9 8a3 3 0 0 1 6 0",quests:"M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-5 0-5-4-2-4 2 0 2 4 2 4s0-4 2-4c3 0 3 4-2 4",ally:"M4 20 15 9M9 4c5 0 9 3 11 9M9 4l3 3M20 13l-4-2",land:"M4 21V9l4 3V9l4 3V5l8 4v12z"};
-const TITLES = [["tong","Tổng quan"],["quan","Đạo quân"],["farm","Farm"],["viec","Nhiệm vụ"],["lenh","Lệnh"]];
+const TITLES = [["tong","Tổng quan"],["farm","Farm"],["phao","Tập kết"],["viec","Nhiệm vụ"],["lenh","Lệnh"]];
 const ROLES = [["call","Chỉ tập kết"],["join","Chỉ Join"],["both","Vừa tập kết vừa Join"],["","Không tham gia"]];
 const FORT_LEVELS = [5,6,7,8,9,10,11,12,13,14,15];
 const RALLY_GOALS = [5,10,15,20];
+// KEEP: số đạo mỗi acc giữ ở thành trước khi đánh pháo đài
+const KEEP = 3;
 const COLOR = {gem:"#ff7d72",lua:"#b8e05a",go:"#e5a96b",da:"#b9c4d6",vang:"#ffd166"};
 const FILE = "so-lieu.txt", LABEL = "rok-farm-1", EVERY = 120000;          // như web.py
 const $ = id => document.getElementById(id), tg = window.Telegram && Telegram.WebApp;
@@ -81,7 +84,7 @@ const bytes = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/").
 const inflate = async raw => JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate"))).text());
 const can = !!tg && tg.platform !== "unknown";          // mở bằng nút trong Telegram mới gửi lệnh được, mở bằng link thì chỉ xem
 const part = name => (new RegExp(`[#&]${name}=([^&]+)`).exec(location.hash) || [])[1] || "";
-let D, was, tab = "tong", cur = 0, open = "", word = "", note = "", key = null, fort, fortWas;
+let D, was, tab = "tong", cur = 0, open = "", word = "", note = "", key = null, fort, fortWas, goal = 10;
 
 async function load() {
   const m = /[#&?]s=([A-Za-z0-9_-]+)/.exec(location.href), repo = decodeURIComponent(part("r"));
@@ -114,7 +117,7 @@ async function fresh(repo) {        // số liệu mới nhất trên kho, app g
 function take(got) {                // nhận số liệu mới nhưng giữ những gì bạn đang chọn dở mà chưa lưu
   const dirty = D && (Object.keys(changes()).length || fortChange()), old = D;
   if (!dirty || got.a.length !== old.a.length) { D = got; was = JSON.parse(JSON.stringify(D.a)); fort = JSON.parse(JSON.stringify(D.y || null)); fortWas = JSON.parse(JSON.stringify(fort)); return; }
-  got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e"]) old.a[i][k] = a[k]; });
+  got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e","l"]) old.a[i][k] = a[k]; });
   for (const k of ["t","r","h","y"]) old[k] = got[k];
 }
 function fortChange() {
@@ -174,6 +177,8 @@ function send(order) {
 }
 
 // ---- vẽ
+const fold = (key, title, say, body) => `<button class="row" data-do="open" data-v="${key}" aria-expanded="${open === key}"><span class="grow"><span class="b" style="display:block">${title}</span><span class="s">${say}</span></span><span style="color:#9a9eab;font-size:20px">${open === key ? "⌄" : "›"}</span></button>${open === key ? body : ""}`;
+const order = (v, text, more = "") => `<button class="btn ${more}" data-do="order" data-v="${v}">${text}</button>`;
 const short = a => "Acc " + a.k;
 const seg = () => `<div class="seg">${D.a.map((a, i) => `<button data-do="acc" data-i="${i}" class="${i === cur ? "x" : ""}" aria-pressed="${i === cur}">${esc(a.n)}</button>`).join("")}</div>`;
 const tick = on => `<span class="sw"><i></i></span>`;
@@ -188,9 +193,10 @@ const VIEW = {
     const sum = (f, k) => { const v = D.a.map(a => f(a, k)).filter(x => x != null); return v.length ? v.reduce((x, y) => x + y, 0) : null; };
     const gem = D.a.find(a => a.j[0] === "gem") || D.a.reduce((x, y) => y.g[1] > x.g[1] ? y : x), a = D.a[cur];
     return `<div class="card"><div class="row"><div class="grow"><div class="b"><span class="dot" style="${D.r === "run" ? "" : "background:#f0a055"}"></span>${text}</div><div class="s">${D.h ? `App đang ở Acc ${esc(D.h)} · ` : ""}Số liệu lúc ${clock(D.t)}${stale ? `<span class="bad"> · app chưa gửi số mới</span>` : ""}</div></div>${can ? `<button class="btn" data-do="order" data-v="${order}">${label}</button>` : ""}</div>
-<div class="row s">${out.length} đạo ngoài mỏ${next ? ` · xong sớm nhất sau ${span(next - now)}` : ""}</div>${D.y ? `<div class="row"><div class="grow"><div class="b">Đánh pháo đài</div><div class="s ${D.y.on ? "on" : ""}">${esc(D.y.say)}</div></div>${can ? `<button class="btn" data-do="tab" data-v="lenh">${D.y.on ? "Xem" : "Chọn"}</button>` : ""}</div>` : ""}</div>${note ? `<div class="s note bad" role="status">${esc(note)}</div>` : ""}
+<button class="row" data-do="tab" data-v="quan"><span class="grow s">${out.length} đạo ngoài mỏ${next ? ` · xong sớm nhất sau ${span(next - now)}` : ""}</span><span class="s">Từng đạo ›</span></button>${D.y ? `<div class="row"><div class="grow"><div class="b">Tập kết + Farm</div><div class="s ${D.y.on ? "on" : ""}">${esc(D.y.say)}</div></div>${can ? `<button class="btn" data-do="tab" data-v="phao">${D.y.on ? "Xem" : "Chọn"}</button>` : ""}</div>` : ""}</div>${note ? `<div class="s note bad" role="status">${esc(note)}</div>` : ""}
 ${D.a.some(a => a.c) ? `<div class="card"><div class="row"><div class="grow b">Tài nguyên ${D.a.length} acc</div><span class="s">số xanh là hôm nay</span></div><div class="res">${ALL.map(k => `<div><svg viewBox="0 0 24 24" stroke="${COLOR[k]}" aria-hidden="true"><path d="${DRAW[k]}"/></svg><b style="color:${COLOR[k]}">${big(sum(have, k))}</b><span class="s on">+${big(sum(gain, k))}</span></div>`).join("")}</div></div>` : `<div class="card"><div class="sum"><div><b>${num(gem.g[0])}</b><span class="s">Gem</span></div><div><b class="on">+${num(D.a.reduce((n, a) => n + (a.g[1] || 0), 0))}</b><span class="s">Gem hôm nay</span></div><div><b>${D.a.filter(a => goods(a).length).length}</b><span class="s">Acc farm mỏ</span></div></div></div>`}
 <div class="card">${D.a.map((a, i) => `<div class="row"><div class="grow"><div class="two"><span class="b">${esc(a.n)}</span><span class="s">${a.p ? `AP ${num(a.p[0])}/${num(a.p[1])}` : "AP chưa đọc"}</span></div><div class="bar o"><i style="width:${a.p ? Math.min(100, 100 * a.p[0] / Math.max(1, a.p[1])) : 0}%"></i></div><div class="s">${esc(jobs(was[i]))}${a.w && a.w !== "Nghỉ" ? " · " + esc(a.w) : ""}</div>${a.b !== undefined ? `<div class="two s"><span>${a.b ? `Điểm hành vi <b class="${a.b[0] >= 80 ? "on" : "bad"}">${a.b[0]}/100</b>, ghi nhận ${day(a.b[1])}` : "Điểm hành vi chưa đọc"}</span>${a.x > now ? `<span>ghé lại ${clock(a.x)}</span>` : ""}</div>` : ""}</div></div>`).join("")}</div>
+${letters()}
 ${seg()}<div class="card"><div class="row"><div class="grow b">Nhiệm vụ hôm nay</div><button class="s" data-do="tab" data-v="viec" style="padding:8px 0">Xem hết ›</button></div><div class="grid">${a.t.filter(t => t[1] !== "off").map(t => `<div>${icon(t[0])}<div style="min-width:0"><div class="b">${TASKS.find(x => x[0] === t[0])[1]}</div><div class="s ${MARK[t[1]][1]}">${t[1] === "ok" && t[3] ? "Xong lúc " + clock(t[3]) : MARK[t[1]][0]}</div></div></div>`).join("")}</div></div>${faults(a)}
 ${can ? `<button class="btn" style="width:100%;text-align:center" data-do="order" data-v="moi">Lấy số liệu mới</button>` : ""}`;
   },
@@ -202,7 +208,7 @@ ${can ? `<button class="btn" style="width:100%;text-align:center" data-do="order
       const text = p !== "w" && left <= 0 ? {g:"Đã tới mỏ", m:"Đã đào xong", b:"Đã về thành"}[p] : SAY[p] + (p === "b" || p === "w" ? "" : " " + name.toLowerCase());
       return `<div class="row lit">${icon(kind)}<div class="grow"><div class="two"><span class="b">Đạo ${n + 1} · ${esc(text)}</span><span class="s">${p === "w" || left <= 0 ? "" : "còn " + (left >= 3600 ? Math.floor(left / 3600) + " giờ " : "") + Math.max(1, Math.round(left % 3600 / 60)) + " phút"}</span></div><div class="bar ${p === "m" ? "" : "o"}"><i style="width:${done * 100}%"></i></div><div class="s">${p === "w" ? "App chưa đọc được giờ của đạo này" : `${{g:"Tới", m:"Xong", b:"Về"}[p]} lúc ${clock(to)}`}</div></div></div>`;
     }).join("");
-    return seg() + `<div class="card">${rows || `<div class="row"><div class="s">${a.m === "nghi" ? "Acc này đang nghỉ." : a.m === "manro" ? "Acc này đang đánh man rợ, không có đạo đi farm." : "Chưa có đạo nào ngoài mỏ, hoặc app chưa ghé acc này."}</div></div>`}</div><div class="s note">Tính theo số liệu lúc ${clock(D.t)}, thời gian tự đếm lùi trong lúc bạn đang mở bảng.</div>`;
+    return `<button class="s" data-do="tab" data-v="tong" style="padding:0 2px 12px">‹ Tổng quan</button>` + seg() + `<div class="card">${rows || `<div class="row"><div class="s">${a.m === "nghi" ? "Acc này đang nghỉ." : a.m === "manro" ? "Acc này đang đánh man rợ, không có đạo đi farm." : "Chưa có đạo nào ngoài mỏ, hoặc app chưa ghé acc này."}</div></div>`}</div><div class="s note">Tính theo số liệu lúc ${clock(D.t)}, thời gian tự đếm lùi trong lúc bạn đang mở bảng.</div>`;
   },
   farm() {
     const a = D.a[cur];
@@ -210,7 +216,7 @@ ${can ? `<button class="btn" style="width:100%;text-align:center" data-do="order
 <div class="s note" role="status">${esc(word) || "Chạm vào ô để bật tắt. Acc không có ô nào bật là Nghỉ. Gem chỉ 1 acc."}</div>
 ${D.a.map((a, i) => goods(a).length > 1 ? `<div class="card"><div class="row b">${esc(a.n)}: chia ${QUEUE} đạo</div>${goods(a).map(k => `<div class="row"><div class="grow">${KIND[k]}</div><div class="step"><button data-do="move" data-i="${i}" data-k="${k}" data-v="-1" aria-label="Bớt đạo ${KIND[k]}" ${a.s[k] < 2 ? "disabled" : ""}>−</button><span class="b">${a.s[k]}</span><button data-do="move" data-i="${i}" data-k="${k}" data-v="1" aria-label="Thêm đạo ${KIND[k]}" ${Object.keys(a.s).some(o => o !== k && a.s[o] > 1) ? "" : "disabled"}>+</button></div></div>`).join("")}</div>` : "").join("")}
 <div class="card">${D.a.map((a, i) => `<button class="row ${a.f ? "lit" : ""}" data-do="fight" data-i="${i}" role="switch" aria-checked="${!!a.f}">${icon("train")}<div class="grow"><div class="b">${esc(a.n)}: đánh man rợ trước</div><div class="s">${a.f ? "Đầy AP thì đánh hết rồi mới farm" : "Chỉ farm, đầy AP cũng bỏ qua"}</div></div>${tick()}</button>`).join("")}</div>
-<h1>Điều kiện farm</h1>${seg()}<div class="card">${a.j.length ? (a.j[0] === "gem" ? GEM_RULES : GOODS_RULES).map(r => choose(...r)).join("") : `<div class="row s">Acc này chưa farm loại nào.</div>`}</div>`;
+<div class="card">${fold("dk", "Điều kiện farm", "Mức mỏ, số lính, tầm tìm của từng acc", `<div class="row"><div class="grow">${seg()}</div></div>` + (a.j.length ? (a.j[0] === "gem" ? GEM_RULES : GOODS_RULES).map(r => choose(...r)).join("") : `<div class="row s">Acc này chưa farm loại nào.</div>`))}</div>`;
   },
   viec() {
     const a = D.a[cur], now = Object.fromEntries(a.t.map(t => [t[0], t]));
@@ -219,24 +225,37 @@ ${D.a.map((a, i) => goods(a).length > 1 ? `<div class="card"><div class="row b">
       return `<div class="row ${on ? "lit" : ""}" style="gap:4px"><button data-do="task" data-v="${k}" role="switch" aria-checked="${on}" style="display:flex;align-items:center;gap:11px;flex:1;min-width:0">${icon(k)}<div class="grow"><div class="b">${name}</div><div class="s"><span class="${on ? "on" : ""}">${on ? "Đang bật" : "Đang tắt"}</span>${say && on ? ` · <span class="${MARK[t[1]][1]}">${esc(say)}</span>` : ""}</div></div>${tick()}</button>${rule ? `<button data-do="open" data-v="${k}" aria-label="Chọn thêm cho ${name}" aria-expanded="${open === k}" style="width:34px;height:44px;text-align:center;color:#9a9eab;font-size:20px">${open === k ? "⌄" : "›"}</button>` : `<span style="width:34px"></span>`}</div>${rule && open === k ? choose(...rule) : ""}`;
     }).join("")}</div>`;
   },
-  lenh() {
-    const order = (v, text, more = "") => `<button class="btn ${more}" data-do="order" data-v="${v}">${text}</button>`, on = D.y && D.y.on;
+  phao() {
+    const y = D.y, on = y.on, st = y.st, home = y.nha || {}, gather = on && st === "prep" && !y.n, now = Date.now() / 1000, role = a => fortWas.vai[a.k];
     const pick = (title, list) => `<div class="row"><div class="grow"><div class="b" style="margin-bottom:8px">${title}</div><div class="pick">${list}</div></div></div>`, one = (act, k, v, text, x) => `<button data-do="${act}" data-k="${k}" data-v="${v}" class="${x ? "x" : ""}" aria-pressed="${x}">${text}</button>`;
-    return `<div class="card"><div class="row"><div class="grow b">App</div><span class="s">${{run:"Đang chạy", held:"Đang tạm dừng", wait:"Đang chờ", stop:"Đang dừng"}[D.r]}</span></div><div class="wide">${D.r === "run" ? order("tamdung", "Tạm dừng") : order("chay", D.r === "stop" ? "Chạy" : "Chạy tiếp", "go")}${order("baocao", "Gửi ảnh báo cáo")}</div></div>
-${fort ? `<div class="card"><div class="row"><div class="grow"><div class="b">Đánh pháo đài</div><div class="s ${on ? "on" : ""}">${esc(D.y.say)}</div></div></div>
-${D.a.map(a => pick(esc(a.n), ROLES.map(([v, text]) => one("role", a.k, v, text, fort.vai[a.k] === v)).join("")) + (["call","both"].includes(fort.vai[a.k]) ? pick("Đội quân lưu sẵn khi tập kết", [1,2,3,4,5,6,7].map(n => one("team", a.k, n, "Đội " + n, fort.doi[a.k] === n)).join("")) : "")).join("")}
-${pick("Cấp pháo đài", [...FORT_LEVELS, 0].map(n => one("level", "", n, n ? "Cấp " + n : "Theo game", fort.cap === n)).join(""))}
-<div class="wide">${on ? order("thoi", "Thôi đánh pháo đài", "full stop") : RALLY_GOALS.map(n => order("danh" + n, `Đánh ${n} lượt`, "go")).join("")}</div></div>` : ""}
-<div class="card"><div class="row b">Kiểm tra ngay</div><div class="wide">${order("demthu", "Đếm thư")}${order("manhinh", "Ảnh màn hình")}${D.a.map(a => order("hanhvi:" + a.k, "Điểm hành vi Acc " + esc(a.k))).join("")}${order("lydo", "Lý do app dừng")}</div></div>
-<div class="card"><div class="row"><div class="grow"><div class="b">Chuyển acc</div><div class="s">App sang acc đó ngay rồi tự chạy tiếp</div></div></div><div class="wide">${D.a.map(a => order("sang:" + a.k, "Sang " + esc(a.n))).join("")}</div></div>
-<div class="card"><div class="wide">${order("link", "Gửi link chỉ xem")}${D.r === "stop" ? "" : order("dung", "Dừng hẳn app", "stop")}</div></div>
+    const ins = D.a.filter(a => role(a) && !(y.nghi || []).includes(a.k)), full = ins.filter(a => home[a.k] >= KEEP).length;
+    const step = (n, title, say) => `<div class="${n === (!on ? 0 : gather ? 1 : 2) ? "x" : ""}">${title}<small>${say}</small></div>`;
+    return `<div class="card"><div class="row"><div class="grow"><div class="b">${on ? (gather ? "Đang gom quân" : "Đang đánh pháo đài") : "Chưa đánh"}</div><div class="s ${on ? "on" : ""}">${esc(y.say)}</div></div></div>
+<div class="steps">${step(1, "1. Gom quân", gather ? `${full}/${ins.length} acc đủ` : `${KEEP} đạo mỗi acc`)}${step(2, "2. Tập kết", on ? `${y.n}/${y.goal} lượt` : "đủ số lượt")}${step(3, "3. Đi farm", "cả 5 đạo")}</div>
+${on ? `<div class="row"><div class="grow"><div class="two"><span class="b">Lượt tập kết</span><span class="s">${y.n}/${y.goal}</span></div><div class="bar o"><i style="width:${100 * y.n / Math.max(1, y.goal)}%"></i></div></div></div>` : ""}</div>
+<div class="card">${on ? "" : pick("Số lượt tập kết", `<div class="pick" style="width:100%;flex-wrap:nowrap">${RALLY_GOALS.map(n => one("goal", "", n, n + "", goal === n)).join("")}</div>`)}<div class="wide">${on ? order("thoi", "Thôi đánh pháo đài", "full stop") : order("danh" + goal, `Bắt đầu đánh ${goal} lượt`, "full go")}</div></div>
+<div class="card">${D.a.map(a => { const n = home[a.k], out = a.q.filter(t => t[1] === "w" || Math.max(t[3], t[4]) > now).length, part = role(a), rest = (y.nghi || []).includes(a.k), team = ["call","both"].includes(fort.vai[a.k]);
+      const state = !on || !part ? "" : rest ? "nghỉ đợt này" : gather ? (n === undefined ? "chưa xem quân" : `${n}/${KEEP} đạo ở thành`) : "đang tham gia";
+      return fold("vai" + a.k, `${esc(a.n)}${state ? ` <span class="s ${n >= KEEP ? "on" : ""}" style="float:right;font-weight:400">${state}</span>` : ""}`, `${gather && part && !rest ? `<span class="bar" style="display:block"><i style="width:${100 * (n || 0) / KEEP}%"></i></span>` : ""}${ROLES.find(r => r[0] === fort.vai[a.k])[1]}${team ? `, đội ${fort.doi[a.k]}` : ""} · ${esc(jobs(was[D.a.indexOf(a)]))}${out ? ` · ${out} đạo ngoài mỏ` : ""}`,
+        pick("Vai", ROLES.map(([v, text]) => one("role", a.k, v, text, fort.vai[a.k] === v)).join("")) + (team ? pick("Đội quân lưu sẵn khi tập kết", [1,2,3,4,5,6,7].map(n => one("team", a.k, n, "Đội " + n, fort.doi[a.k] === n)).join("")) : "")); }).join("")}
+${fold("cap", "Cấp pháo đài", fort.cap ? "Cấp " + fort.cap : "Theo game", pick("Chọn cấp", [...FORT_LEVELS, 0].map(n => one("level", "", n, n ? "Cấp " + n : "Theo game", fort.cap === n)).join("")))}</div>
+<div class="s note">Quân đào xong tự về, app không gọi về. Đủ ${KEEP} đạo ở mỗi acc tham gia thì bắt đầu, các đạo còn lại vẫn farm. Xong hết số lượt thì tất cả đi farm.</div>`;
+  },
+  lenh() {
+    const wide = list => `<div class="wide">${list}</div>`;
+    return `<div class="card"><div class="row"><div class="grow b">App</div><span class="s">${{run:"Đang chạy", held:"Đang tạm dừng", wait:"Đang chờ", stop:"Đang dừng"}[D.r]}</span></div>${wide(D.r === "run" ? order("tamdung", "Tạm dừng", "full") : order("chay", D.r === "stop" ? "Chạy" : "Chạy tiếp", "full go"))}</div>
+<div class="card">${fold("bc", "Báo cáo", "Ảnh báo cáo, sản lượng, link GitHub", wide(order("baocao", "Ảnh báo cáo") + order("sanluong", "Sản lượng") + order("link", "Link GitHub", "full")))}
+${fold("kt", "Kiểm tra ngay", "Thư, ảnh màn hình, điểm hành vi, mỏ dự trù", wide(order("demthu", "Đếm thư") + order("manhinh", "Ảnh màn hình") + order("dutru", "Mỏ dự trù") + order("lydo", "Lý do app dừng") + D.a.map(a => order("hanhvi:" + a.k, "Điểm hành vi Acc " + esc(a.k))).join("")))}
+${fold("sang", "Chuyển acc", "App sang acc đó ngay rồi tự chạy tiếp", wide(D.a.map(a => order("sang:" + a.k, "Sang " + esc(a.n))).join("")))}
+${fold("khac", "Khác", "Chỉ đánh man rợ, dừng hẳn app", wide(order("manro", "Chỉ đánh man rợ") + (D.r === "stop" ? "" : order("dung", "Dừng hẳn app", "stop"))))}</div>
 <div class="s note">Bấm một lệnh thì bảng đóng lại, bot trả lời trong khung chat. Thay đổi chưa lưu cũng được lưu cùng lúc.</div>`;
   }
 };
+const letters = () => D.a.some(a => a.l) ? `<div class="card"><div class="row b">Tổng kết hộp thư</div>${D.a.map(a => a.l ? `<div class="row"><div class="grow"><div class="two"><span class="b">${esc(a.n)}</span><span class="s">đọc lúc ${day(a.l[2])}</span></div><div class="s">${a.l[0]} mỏ trong ${span(a.l[2] - a.l[1])}${a.l[4] ? `, ${a.l[4]} dòng chưa đọc được số` : ""}</div><div>${Object.entries(a.l[3]).map(([k, n]) => `<b style="color:${COLOR[k]}">${big(n)}</b> ${KIND[k].toLowerCase()}`).join(" · ") || "Không có gì mới"}</div></div></div>` : `<div class="row"><div class="grow b">${esc(a.n)}</div><span class="s">chưa đọc</span></div>`).join("")}</div>` : "";
 const faults = a => (a.e || []).length ? `<div class="card"><div class="row b">Lý do lỗi, ${esc(a.n)}</div>${a.e.map(([k, why, again]) => `<div class="row">${icon(k)}<div class="grow"><div class="b">${TASKS.find(t => t[0] === k)[1]}</div><div class="s bad">${esc(why)}</div><div class="s">${esc(again)}</div></div></div>`).join("")}</div>` : "";
 function draw() {
-  $("main").innerHTML = `<h1>${tab === "farm" ? "Farm tài nguyên" : TITLES.find(t => t[0] === tab)[1]}</h1>` + VIEW[tab]();
-  $("tabs").innerHTML = TITLES.filter(t => can || !["farm","lenh"].includes(t[0])).map(([k, name]) => `<button data-do="tab" data-v="${k}" class="${k === tab ? "x" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${name}</button>`).join("");
+  $("main").innerHTML = `<h1>${tab === "farm" ? "Farm tài nguyên" : tab === "phao" ? "Tập kết + Farm" : tab === "quan" ? "Đạo quân" : TITLES.find(t => t[0] === tab)[1]}</h1>` + VIEW[tab]();
+  $("tabs").innerHTML = TITLES.filter(t => can || !["farm","phao","lenh"].includes(t[0]) && (t[0] !== "phao" || D.y)).map(([k, name]) => `<button data-do="tab" data-v="${k}" class="${k === (tab === "quan" ? "tong" : tab) ? "x" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${name}</button>`).join("");
   const who = D.a.filter(a => changes()[a.k]).map(short);
   if (fortChange()) who.push("pháo đài");
   $("save").hidden = !who.length || !can;
@@ -245,7 +264,7 @@ function draw() {
 const DO = {
   acc: d => { cur = +d.i; }, tab: d => { tab = d.v; open = ""; scrollTo(0, 0); }, farm: d => { cur = +d.i; farm(+d.i, d.v); }, move: d => move(+d.i, d.k, +d.v),
   fight: d => { D.a[d.i].f = D.a[d.i].f ? 0 : 1; }, rule: d => { D.a[cur].r[d.k] = +d.v; }, open: d => { open = open === d.v ? "" : d.v; }, order: d => { if (d.v !== "dung" || word === "dung") send(d.v); else { word = "dung"; ask(); } },
-  role: d => { fort.vai[d.k] = d.v; }, team: d => { fort.doi[d.k] = +d.v; }, level: d => { fort.cap = +d.v; },
+  role: d => { fort.vai[d.k] = d.v; }, team: d => { fort.doi[d.k] = +d.v; }, level: d => { fort.cap = +d.v; }, goal: d => { goal = +d.v; },
   task: d => { if (!can) return; const a = D.a[cur]; a.o = a.o.includes(d.v) ? a.o.filter(t => t !== d.v) : [...a.o, d.v]; }
 };
 document.addEventListener("click", e => {
