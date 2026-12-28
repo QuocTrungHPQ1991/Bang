@@ -86,7 +86,7 @@ const bytes = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/").
 const inflate = async raw => JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate"))).text());
 const can = !!tg && tg.platform !== "unknown";          // mở bằng nút trong Telegram mới gửi lệnh được, mở bằng link thì chỉ xem
 const part = name => (new RegExp(`[#&]${name}=([^&]+)`).exec(location.hash) || [])[1] || "";
-let D, was, tab = "tong", cur = 0, lost = false, all = true, hour = null, open = "", word = "", note = "", key = null, fort, fortWas, goal = 10;
+let D, was, hours = null, tab = "tong", cur = 0, lost = false, all = true, hour = null, open = "", word = "", note = "", key = null, fort, fortWas, goal = 10;
 
 async function load() {
   const m = /[#&?]s=([A-Za-z0-9_-]+)/.exec(location.href), repo = decodeURIComponent(part("r"));
@@ -132,6 +132,13 @@ function fortChange() {
 const stop = text => { $("main").innerHTML = `<h1>ROK Farm</h1><div class="card"><div class="row">${esc(text)}</div></div>`; };
 
 // ---- đổi lựa chọn, chưa gửi gì cho tới khi bấm Lưu
+const HOURS = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12];
+function timer(now) {               // hẹn giờ dừng, chung cho mọi acc; app bản cũ không gửi D.c thì không hiện
+  if (!D.c || !can) return "";
+  const mine = hours === null ? D.c[0] : hours, moved = mine !== D.c[0], live = D.r !== "stop";
+  const say = !mine ? "Không giới hạn" : moved ? `${mine} giờ, tính từ lúc ${live ? "Lưu" : "bấm Chạy"}` : live && D.c[1] > now ? `${mine} giờ, tự dừng lúc ${clock(D.c[1])}` : `${mine} giờ mỗi lần bấm Chạy`;
+  return fold("gio", "Thời gian chạy", say, `<div class="row"><div class="grow"><div class="pick">${HOURS.map(n => `<button data-do="hours" data-v="${n}" class="${mine === n ? "x" : ""}" aria-pressed="${mine === n}">${n ? n + " giờ" : "Không giới hạn"}</button>`).join("")}</div><div class="s" style="margin-top:8px">Hết giờ thì app tự dừng cả ${D.a.length} acc và bot nhắn báo. Quân đang đào cứ đào xong tự về.</div></div></div>`);
+}
 const goods = a => a.j.filter(k => k !== "gem");
 const even = kinds => Object.fromEntries(kinds.map((k, i) => [k, [...Array(QUEUE).keys()].filter(n => n % kinds.length === i).length]));
 function farm(i, kind) {
@@ -174,6 +181,7 @@ function send(order) {
   if (Object.keys(a).length) data.a = a;
   const y = fortChange();
   if (y) data.y = y;
+  if (hours !== null && hours !== D.c[0]) data.c = hours;
   if (order) data.do = order;
   if (!can) return;
   tg.sendData(JSON.stringify(data));          // Telegram đóng bảng và chuyển lựa chọn về bot
@@ -238,7 +246,7 @@ ${kinds.some(k => list.some(a => got(a, k))) ? chart(list, kinds, now) + `<div c
     const sum = (f, k) => { const v = D.a.map(a => f(a, k)).filter(x => x != null); return v.length ? v.reduce((x, y) => x + y, 0) : null; };
     const gem = D.a.find(a => a.j[0] === "gem") || D.a.reduce((x, y) => y.g[1] > x.g[1] ? y : x), a = D.a[cur];
     return `<div class="card"><div class="row"><div class="grow"><div class="b"><span class="dot" style="${D.r === "run" ? "" : "background:#f0a055"}"></span>${text}</div><div class="s">${D.h ? `App đang ở Acc ${esc(D.h)} · ` : ""}Số liệu lúc ${clock(D.t)}${stale ? `<span class="bad"> · app chưa gửi số mới</span>` : ""}</div></div>${can ? `<button class="btn" data-do="order" data-v="${order}">${label}</button>` : ""}</div>
-<button class="row" data-do="tab" data-v="quan"><span class="grow s">${out.length} đạo ngoài mỏ${next ? ` · xong sớm nhất sau ${span(next - now)}` : ""}</span><span class="s">Từng đạo ›</span></button>${D.y ? `<div class="row"><div class="grow"><div class="b">Tập kết + Farm</div><div class="s ${D.y.on ? "on" : ""}">${esc(D.y.say)}</div></div>${can ? `<button class="btn" data-do="tab" data-v="phao">${D.y.on ? "Xem" : "Chọn"}</button>` : ""}</div>` : ""}</div>${note ? `<div class="s note bad" role="status">${esc(note)}</div>` : ""}
+<button class="row" data-do="tab" data-v="quan"><span class="grow s">${out.length} đạo ngoài mỏ${next ? ` · xong sớm nhất sau ${span(next - now)}` : ""}</span><span class="s">Từng đạo ›</span></button>${D.y ? `<div class="row"><div class="grow"><div class="b">Tập kết + Farm</div><div class="s ${D.y.on ? "on" : ""}">${esc(D.y.say)}</div></div>${can ? `<button class="btn" data-do="tab" data-v="phao">${D.y.on ? "Xem" : "Chọn"}</button>` : ""}</div>` : ""}${timer(now)}</div>${note ? `<div class="s note bad" role="status">${esc(note)}</div>` : ""}
 ${D.a.some(a => a.c) ? `<div class="card"><div class="row"><div class="grow b">Tài nguyên ${D.a.length} acc</div><span class="s">số xanh là hôm nay</span></div><div class="res">${ALL.map(k => `<div><svg viewBox="0 0 24 24" stroke="${COLOR[k]}" aria-hidden="true"><path d="${DRAW[k]}"/></svg><b style="color:${COLOR[k]}">${big(sum(have, k))}</b><span class="s on">+${big(sum(gain, k))}</span></div>`).join("")}</div></div>` : `<div class="card"><div class="sum"><div><b>${num(gem.g[0])}</b><span class="s">Gem</span></div><div><b class="on">+${num(D.a.reduce((n, a) => n + (a.g[1] || 0), 0))}</b><span class="s">Gem hôm nay</span></div><div><b>${D.a.filter(a => goods(a).length).length}</b><span class="s">Acc farm mỏ</span></div></div></div>`}
 <div class="card">${D.a.map((a, i) => `<div class="row"><div class="grow"><div class="two"><span class="b">${esc(a.n)}</span><span class="s">${a.p ? `AP ${num(a.p[0])}/${num(a.p[1])}` : "AP chưa đọc"}</span></div><div class="bar o"><i style="width:${a.p ? Math.min(100, 100 * a.p[0] / Math.max(1, a.p[1])) : 0}%"></i></div><div class="s">${esc(jobs(was[i]))}${a.w && a.w !== "Nghỉ" ? " · " + esc(a.w) : ""}</div>${a.b !== undefined ? `<div class="two s"><span>${a.b ? `Điểm hành vi ${a.b[2] ? `chưa đọc được lúc ${clock(a.b[2])}, số cũ ${a.b[0]}/100 ngày ${day(a.b[1])}` : `<b class="${a.b[0] >= 80 ? "on" : "bad"}">${a.b[0]}/100</b>, ghi nhận ${day(a.b[1])}`}` : "Điểm hành vi chưa đọc"}</span>${a.x > now ? `<span>ghé lại ${clock(a.x)}</span>` : ""}</div>` : ""}</div></div>`).join("")}</div>
 ${seg()}<div class="card"><div class="row"><div class="grow b">Nhiệm vụ hôm nay</div><button class="s" data-do="tab" data-v="viec" style="padding:8px 0">Xem hết ›</button></div><div class="grid">${a.t.filter(t => t[1] !== "off").map(t => `<div>${icon(t[0])}<div style="min-width:0"><div class="b">${TASKS.find(x => x[0] === t[0])[1]}</div><div class="s ${MARK[t[1]][1]}">${t[1] === "ok" && t[3] ? "Xong lúc " + clock(t[3]) : soon(t) ? `<b>${esc(t[2])}</b>` : MARK[t[1]][0]}</div>${t[1] === "none" ? `<div class="s">${esc(seen(t))}</div>` : ""}</div></div>`).join("")}</div></div>${faults(a)}
@@ -301,13 +309,14 @@ function draw() {
   $("tabs").innerHTML = TITLES.filter(t => can || !["farm","phao","lenh"].includes(t[0]) && (t[0] !== "phao" || D.y)).map(([k, name]) => `<button data-do="tab" data-v="${k}" class="${k === (tab === "quan" ? "tong" : tab) ? "x" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${name}</button>`).join("");
   const who = D.a.filter(a => changes()[a.k]).map(short);
   if (fortChange()) who.push("pháo đài");
+  if (hours !== null && hours !== D.c[0]) who.push("thời gian chạy");
   $("save").hidden = !who.length || !can;
   $("save").textContent = "Lưu thay đổi cho " + who.join(", ");
 }
 const DO = {
   acc: d => { cur = +d.i; }, hour: d => { hour = +d.v; }, view: d => { all = d.i === "-1"; if (!all) cur = +d.i; }, tab: d => { tab = d.v; open = ""; scrollTo(0, 0); }, farm: d => { cur = +d.i; farm(+d.i, d.v); }, move: d => move(+d.i, d.k, +d.v),
   fight: d => { D.a[d.i].f = D.a[d.i].f ? 0 : 1; }, rule: d => { D.a[cur].r[d.k] = +d.v; }, open: d => { open = open === d.v ? "" : d.v; }, order: d => { if (d.v !== "dung" || word === "dung") send(d.v); else { word = "dung"; ask(); } },
-  role: d => { fort.vai[d.k] = d.v; }, team: d => { fort.doi[d.k] = +d.v; }, level: d => { fort.cap = +d.v; }, goal: d => { goal = +d.v; },
+  hours: d => { hours = +d.v; }, role: d => { fort.vai[d.k] = d.v; }, team: d => { fort.doi[d.k] = +d.v; }, level: d => { fort.cap = +d.v; }, goal: d => { goal = +d.v; },
   task: d => { if (!can) return; const a = D.a[cur]; a.o = a.o.includes(d.v) ? a.o.filter(t => t !== d.v) : [...a.o, d.v]; }
 };
 document.addEventListener("click", e => {
