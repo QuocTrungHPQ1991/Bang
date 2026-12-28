@@ -117,7 +117,7 @@ async function fresh(repo) {        // số liệu mới nhất trên kho, app g
 function take(got) {                // nhận số liệu mới nhưng giữ những gì bạn đang chọn dở mà chưa lưu
   const dirty = D && (Object.keys(changes()).length || fortChange()), old = D;
   if (!dirty || got.a.length !== old.a.length) { D = got; was = JSON.parse(JSON.stringify(D.a)); fort = JSON.parse(JSON.stringify(D.y || null)); fortWas = JSON.parse(JSON.stringify(fort)); return; }
-  got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e"]) old.a[i][k] = a[k]; });
+  got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e","l"]) old.a[i][k] = a[k]; });
   for (const k of ["t","r","h","y"]) old[k] = got[k];
 }
 function fortChange() {
@@ -196,6 +196,7 @@ const VIEW = {
 <button class="row" data-do="tab" data-v="quan"><span class="grow s">${out.length} đạo ngoài mỏ${next ? ` · xong sớm nhất sau ${span(next - now)}` : ""}</span><span class="s">Từng đạo ›</span></button>${D.y ? `<div class="row"><div class="grow"><div class="b">Tập kết + Farm</div><div class="s ${D.y.on ? "on" : ""}">${esc(D.y.say)}</div></div>${can ? `<button class="btn" data-do="tab" data-v="phao">${D.y.on ? "Xem" : "Chọn"}</button>` : ""}</div>` : ""}</div>${note ? `<div class="s note bad" role="status">${esc(note)}</div>` : ""}
 ${D.a.some(a => a.c) ? `<div class="card"><div class="row"><div class="grow b">Tài nguyên ${D.a.length} acc</div><span class="s">số xanh là hôm nay</span></div><div class="res">${ALL.map(k => `<div><svg viewBox="0 0 24 24" stroke="${COLOR[k]}" aria-hidden="true"><path d="${DRAW[k]}"/></svg><b style="color:${COLOR[k]}">${big(sum(have, k))}</b><span class="s on">+${big(sum(gain, k))}</span></div>`).join("")}</div></div>` : `<div class="card"><div class="sum"><div><b>${num(gem.g[0])}</b><span class="s">Gem</span></div><div><b class="on">+${num(D.a.reduce((n, a) => n + (a.g[1] || 0), 0))}</b><span class="s">Gem hôm nay</span></div><div><b>${D.a.filter(a => goods(a).length).length}</b><span class="s">Acc farm mỏ</span></div></div></div>`}
 <div class="card">${D.a.map((a, i) => `<div class="row"><div class="grow"><div class="two"><span class="b">${esc(a.n)}</span><span class="s">${a.p ? `AP ${num(a.p[0])}/${num(a.p[1])}` : "AP chưa đọc"}</span></div><div class="bar o"><i style="width:${a.p ? Math.min(100, 100 * a.p[0] / Math.max(1, a.p[1])) : 0}%"></i></div><div class="s">${esc(jobs(was[i]))}${a.w && a.w !== "Nghỉ" ? " · " + esc(a.w) : ""}</div>${a.b !== undefined ? `<div class="two s"><span>${a.b ? `Điểm hành vi <b class="${a.b[0] >= 80 ? "on" : "bad"}">${a.b[0]}/100</b>, ghi nhận ${day(a.b[1])}` : "Điểm hành vi chưa đọc"}</span>${a.x > now ? `<span>ghé lại ${clock(a.x)}</span>` : ""}</div>` : ""}</div></div>`).join("")}</div>
+${letters()}
 ${seg()}<div class="card"><div class="row"><div class="grow b">Nhiệm vụ hôm nay</div><button class="s" data-do="tab" data-v="viec" style="padding:8px 0">Xem hết ›</button></div><div class="grid">${a.t.filter(t => t[1] !== "off").map(t => `<div>${icon(t[0])}<div style="min-width:0"><div class="b">${TASKS.find(x => x[0] === t[0])[1]}</div><div class="s ${MARK[t[1]][1]}">${t[1] === "ok" && t[3] ? "Xong lúc " + clock(t[3]) : MARK[t[1]][0]}</div></div></div>`).join("")}</div></div>${faults(a)}
 ${can ? `<button class="btn" style="width:100%;text-align:center" data-do="order" data-v="moi">Lấy số liệu mới</button>` : ""}`;
   },
@@ -250,6 +251,7 @@ ${fold("khac", "Khác", "Chỉ đánh man rợ, dừng hẳn app", wide(order("m
 <div class="s note">Bấm một lệnh thì bảng đóng lại, bot trả lời trong khung chat. Thay đổi chưa lưu cũng được lưu cùng lúc.</div>`;
   }
 };
+const letters = () => D.a.some(a => a.l) ? `<div class="card"><div class="row b">Tổng kết hộp thư</div>${D.a.map(a => a.l ? `<div class="row"><div class="grow"><div class="two"><span class="b">${esc(a.n)}</span><span class="s">đọc lúc ${day(a.l[2])}</span></div><div class="s">${a.l[0]} mỏ trong ${span(a.l[2] - a.l[1])}${a.l[4] ? `, ${a.l[4]} dòng chưa đọc được số` : ""}</div><div>${Object.entries(a.l[3]).map(([k, n]) => `<b style="color:${COLOR[k]}">${big(n)}</b> ${KIND[k].toLowerCase()}`).join(" · ") || "Không có gì mới"}</div></div></div>` : `<div class="row"><div class="grow b">${esc(a.n)}</div><span class="s">chưa đọc</span></div>`).join("")}</div>` : "";
 const faults = a => (a.e || []).length ? `<div class="card"><div class="row b">Lý do lỗi, ${esc(a.n)}</div>${a.e.map(([k, why, again]) => `<div class="row">${icon(k)}<div class="grow"><div class="b">${TASKS.find(t => t[0] === k)[1]}</div><div class="s bad">${esc(why)}</div><div class="s">${esc(again)}</div></div></div>`).join("")}</div>` : "";
 function draw() {
   $("main").innerHTML = `<h1>${tab === "farm" ? "Farm tài nguyên" : tab === "phao" ? "Tập kết + Farm" : tab === "quan" ? "Đạo quân" : TITLES.find(t => t[0] === tab)[1]}</h1>` + VIEW[tab]();
