@@ -145,7 +145,7 @@ function take(got) {                // nhận số liệu mới nhưng giữ nh�
   if (got.av) keepFaces(got.av);
   const dirty = D && (Object.keys(changes()).length || fortChange()), old = D;
   if (!dirty || got.a.length !== old.a.length) { D = got; was = JSON.parse(JSON.stringify(D.a)); fort = JSON.parse(JSON.stringify(D.y || null)); fortWas = JSON.parse(JSON.stringify(fort)); return; }
-  got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e","z","l","u","nd","sd","hl"]) old.a[i][k] = a[k]; });
+  got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e","z","l","u","nd","sd","hl","rb"]) old.a[i][k] = a[k]; });
   for (const k of ["t","r","h","y","c","i","sp"]) old[k] = got[k];
 }
 function fortChange() {
