@@ -75,8 +75,9 @@ const TITLES = [["tong","Tổng quan"],["bao","Báo cáo"],["farm","Farm"],["pha
 const ROLES = [["call","Chỉ tập kết"],["join","Chỉ Join"],["both","Vừa tập kết vừa Join"],["","Không tham gia"]];
 const FORT_LEVELS = [5,6,7,8,9,10,11,12,13,14,15];
 const RALLY_GOALS = [5,10,15,20];
-// Số đạo mỗi acc giữ ở thành khi đánh pháo đài: 1 đội tập kết thì 1 đạo, 2 đội thì 2 đạo
-const keepOf = vai => Math.max(1, Object.values(vai).filter(v => v === "call" || v === "both").length);
+// Các acc mở tập kết, và số đạo mỗi acc giữ ở thành: 1 tập kết mỗi lần thì 1 đạo, 2 tập kết cùng lúc thì 2 đạo (như rally.py)
+const callersOf = vai => { const k = Object.keys(vai), c = k.filter(a => ["call","both"].includes(vai[a])), ok = c.filter(a => k.some(b => b !== a && ["join","both"].includes(vai[b]))); return ok.length ? ok : c; };
+const keepOf = vai => Math.max(1, Math.min(2, callersOf(vai).length));
 const COLOR = {gem:"#ff7d72",lua:"#b8e05a",go:"#e5a96b",da:"#b9c4d6",vang:"#ffd166"};
 const FILE = "so-lieu.txt", LABEL = "rok-farm-1", EVERY = 120000;          // như web.py
 const $ = id => document.getElementById(id), tg = window.Telegram && Telegram.WebApp;
@@ -203,7 +204,9 @@ function troops(a, now) {           // đủ mọi đạo của một acc: {kind
     while (out.length < u.o) out.push({p: "w"});
     if (out.length > u.o) out.sort((x, y) => (y.p === "w") - (x.p === "w") || y.to - x.to).splice(u.o);
   }
-  while (out.length < u.n) out.push({p: u.f ? "f" : "h"});
+  let [fort, kept] = u.k || [0, 0];             // đợt pháo đài: mấy đạo đang đánh, mấy đạo để dành ở thành; bản app cũ không gửi
+  for (const t of out) if (fort && t.p === "w" && !t.kind) { t.p = "r"; fort--; }
+  while (out.length < u.n) out.push({p: u.f ? "f" : fort-- > 0 ? "r" : kept-- > 0 ? "k" : "h"});
   return out;
 }
 const farming = list => list.filter(t => t.p === "g" || t.p === "m" || t.p === "w").length;
@@ -213,8 +216,8 @@ function lanes(a, list, now) {      // từng đạo của một acc: đang đà
   return list.map((t, n) => {
     const name = [(KIND[t.kind] || "").toLowerCase(), t.level ? `mức ${t.level}` : ""].filter(Boolean).join(" "), left = t.to - now, done = Math.max(0, Math.min(1, (now - t.from) / Math.max(1, t.to - t.from)));
     const [text, more] = {g:["Đi tới mỏ " + name, `Tới mỏ ${about}${ampm(t.to)}`], m:["Đào " + name, `Đào xong ${about}${ampm(t.to)}${t.kind === "gem" ? "" : ", rồi tự về thành"}`], b:["Về thành" + (name ? ", " + name : ""), `Về tới thành ${about}${ampm(t.to)}`],
-      w:t.kind === "ally" ? ["Ở mỏ liên minh", "App không tính được giờ xong của mỏ này"] : ["Đang ở ngoài thành", "App chưa đọc được giờ của đạo này"], f:["Đang đánh man rợ", "Đánh xong tự về thành"], h:["Ở thành, chưa đi", "Lý do: " + say(u.w)]}[t.p], timed = "gmb".includes(t.p);
-    return `<div class="row lit">${icon(t.kind || (t.p === "f" ? "campaign" : "land"))}<div class="grow"><div class="two"><span class="b ${t.p === "h" ? "s" : ""}">Đạo ${n + 1} · ${text}</span>${timed ? `<span class="s" style="white-space:nowrap">còn ${span(left)}</span>` : ""}</div>${timed ? `<div class="bar ${t.p === "m" ? "" : "o"}"><i style="width:${done * 100}%"></i></div>` : ""}<div class="s">${more}</div></div></div>`;
+      w:t.kind === "ally" ? ["Ở mỏ liên minh", "App không tính được giờ xong của mỏ này"] : ["Đang ở ngoài thành", "App chưa đọc được giờ của đạo này"], f:["Đang đánh man rợ", "Đánh xong tự về thành"], r:["Đang đánh pháo đài", "Đánh xong tự về thành"], k:["Ở thành, để dành", "Chờ đánh pháo đài"], h:["Ở thành, chưa đi", u.k ? "Chờ app ghé acc này cử đi farm" : "Lý do: " + say(u.w)]}[t.p], timed = "gmb".includes(t.p);
+    return `<div class="row lit">${icon(t.kind || ("fr".includes(t.p) ? "campaign" : "land"))}<div class="grow"><div class="two"><span class="b ${"hk".includes(t.p) ? "s" : ""}">Đạo ${n + 1} · ${text}</span>${timed ? `<span class="s" style="white-space:nowrap">còn ${span(left)}</span>` : ""}</div>${timed ? `<div class="bar ${t.p === "m" ? "" : "o"}"><i style="width:${done * 100}%"></i></div>` : ""}<div class="s">${more}</div></div></div>`;
   }).join("");
 }
 function marching() {               // mục Đạo farm trong Báo cáo: mọi acc trên một trang
@@ -440,7 +443,7 @@ ${can ? `<button class="btn" style="width:100%;text-align:center" data-do="order
   quan() {
     const a = D.a[cur], u = a.u, now = Date.now() / 1000, back = `<button class="s" data-do="tab" data-v="tong" style="padding:0 2px 12px">‹ Tổng quan</button>` + seg();
     if (!u) return back + `<div class="card"><div class="row s">App trên máy còn là bản cũ. Cài bản mới thì trang này hiện đủ từng đạo quân.</div></div>`;
-    const list = troops(a, now), home = list.filter(t => t.p === "h").length;
+    const list = troops(a, now), home = list.filter(t => "hk".includes(t.p)).length;
     const state = {run:"App đang chạy" + (D.h ? `, đang ở ${say("acc " + D.h)}` : ""), held:"App đang tạm dừng, chưa cử thêm đạo nào", wait:"App đang chờ vì acc mở ở thiết bị khác", stop:"App đang dừng, chưa cử thêm đạo nào"}[D.r];
     return back + `<div class="card"><div class="row"><div class="grow"><div class="b" style="font-size:18px">${farming(list)}/${u.n} đạo đang farm${home ? `, ${home} đạo ở thành` : ""}</div><div class="s">${state}</div></div></div></div><div class="card">${lanes(a, list, now)}</div>
 <div class="s note">${u.e ? `Giờ có chữ "khoảng" là app ước tính từ lúc cử quân đi${u.s && u.o < 0 ? `, lần cuối app xem acc này là ${clock(u.s)}` : ""}. Tới lượt acc này app sẽ xem lại.` : "Giờ đọc thẳng từ game."} Số liệu lúc ${ampm(D.t)}.</div>`;
@@ -468,13 +471,13 @@ ${D.a.map((a, i) => goods(a).length > 1 ? `<div class="card"><div class="row b">
     return `<div class="card"><div class="row"><div class="grow"><div class="b">${on ? (gather ? "Đang gom quân" : "Đang đánh pháo đài") : "Chưa đánh"}</div><div class="s ${on ? "on" : ""}">${say(y.say)}</div></div></div>
 <div class="steps">${step(1, "1. Gom quân", gather ? `${full}/${ins.length} acc đủ` : `${KEEP} đạo mỗi acc`)}${step(2, "2. Tập kết", on ? `${y.n}/${y.goal} lượt` : "đủ số lượt")}${step(3, "3. Đi farm", "cả 5 đạo")}</div>
 ${on ? `<div class="row"><div class="grow"><div class="two"><span class="b">Lượt tập kết</span><span class="s">${y.n}/${y.goal}</span></div><div class="bar o"><i style="width:${100 * y.n / Math.max(1, y.goal)}%"></i></div></div></div>` : ""}</div>
-<div class="card">${on ? "" : pick("Số lượt tập kết", `<div class="pick" style="width:100%;flex-wrap:nowrap">${RALLY_GOALS.map(n => one("goal", "", n, n + "", goal === n)).join("")}</div>`)}<div class="wide">${on ? order("thoi", "Thôi đánh pháo đài", "full stop") : order("danh" + goal, `Bắt đầu đánh ${goal} lượt`, "full go")}</div></div>
+<div class="card">${on ? "" : pick("Số lượt mỗi acc tập kết", `<div class="pick" style="width:100%;flex-wrap:nowrap">${RALLY_GOALS.map(n => one("goal", "", n, n + "", goal === n)).join("")}</div>`)}<div class="wide">${on ? order("thoi", "Thôi đánh pháo đài", "full stop") : order("danh" + goal, `Bắt đầu đánh ${goal} lượt`, "full go")}</div></div>
 <div class="card">${D.a.map(a => { const n = home[a.k], out = a.q.filter(t => t[1] === "w" || Math.max(t[3], t[4]) > now).length, part = role(a), rest = (y.nghi || []).includes(a.k), team = ["call","both"].includes(fort.vai[a.k]);
       const state = !on || !part ? "" : rest ? "nghỉ đợt này" : gather ? (n === undefined ? "chưa xem quân" : `${n}/${KEEP} đạo ở thành`) : "đang tham gia";
       return fold("vai" + a.k, `${who(a)}${state ? ` <span class="s ${n >= KEEP ? "on" : ""}" style="float:right;font-weight:400">${state}</span>` : ""}`, `${gather && part && !rest ? `<span class="bar" style="display:block"><i style="width:${100 * (n || 0) / KEEP}%"></i></span>` : ""}${ROLES.find(r => r[0] === fort.vai[a.k])[1]}${team ? `, đội ${fort.doi[a.k]}` : ""} · ${esc(jobs(was[D.a.indexOf(a)]))}${out ? ` · ${out} đạo ngoài mỏ` : ""}`,
         pick("Vai", ROLES.map(([v, text]) => one("role", a.k, v, text, fort.vai[a.k] === v)).join("")) + (team ? pick("Đội quân lưu sẵn khi tập kết", [1,2,3,4,5,6,7].map(n => one("team", a.k, n, "Đội " + n, fort.doi[a.k] === n)).join("")) : "")); }).join("")}
 ${fold("cap", "Cấp pháo đài", fort.cap ? "Cấp " + fort.cap : "Theo game", pick("Chọn cấp", [...FORT_LEVELS, 0].map(n => one("level", "", n, n ? "Cấp " + n : "Theo game", fort.cap === n)).join("")))}</div>
-<div class="s note">Quân đào xong tự về, app không gọi về. Có bao nhiêu acc tập kết thì mỗi acc giữ bấy nhiêu đạo ở thành, giờ là ${KEEP} đạo, các đạo còn lại vẫn farm. Việc trong thành chờ đánh xong mới làm.</div>`;
+<div class="s note">Quân đào xong tự về, app không gọi về. ${KEEP > 1 ? `Mở 2 tập kết cùng lúc, các acc có vai Join vào cả hai. ${on ? "" : `Mỗi acc tập kết mở ${goal} lượt, tổng ${goal * callersOf(fort.vai).length} lượt. `}Mỗi acc giữ 2 đạo ở thành` : "Mỗi lần mở 1 tập kết, mỗi acc giữ 1 đạo ở thành. Muốn mở 2 tập kết cùng lúc thì chọn vai Vừa tập kết vừa Join cho 2 acc"}, các đạo còn lại vẫn farm. Việc trong thành chờ đánh xong mới làm.</div>`;
   },
   lenh() {
     const wide = list => `<div class="wide">${list}</div>`;
