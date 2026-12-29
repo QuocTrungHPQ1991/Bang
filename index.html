@@ -17,7 +17,7 @@ h1{font-size:18px;font-weight:600;margin:4px 2px 12px}
 .card{background:#14161d;border:1px solid #252833;border-radius:14px;margin-bottom:10px;overflow:hidden}
 .row{display:flex;align-items:center;gap:11px;padding:11px 13px;border-top:1px solid #21242e;width:100%}
 .card>.row:first-child{border-top:0}
-.grow{flex:1;min-width:0}.b{font-weight:600}.s{font-size:12.5px;color:#9a9eab}.on{color:#35d39a}.bad{color:#ff8a7a}
+.grow{flex:1;min-width:0}.b{font-weight:600}.s{font-size:12.5px;color:#9a9eab}.on{color:#35d39a}.bad{color:#ff8a7a}.hot{background:#ff3b3030;box-shadow:inset 4px 0 #ff3b30;border-radius:8px}.grid .hot{padding:8px}.hot .bad,.hot .ic{color:#ff6a5e}
 .two{display:flex;justify-content:space-between;gap:8px}
 .note{padding:0 6px 12px}
 .ic{width:38px;height:38px;border-radius:9px;background:#1e212b;display:grid;place-items:center;flex:none}
@@ -223,7 +223,7 @@ function marching() {               // mục Đạo farm trong Báo cáo: mọi 
     + `<div class="s note">Loại mỏ là loại lúc app cử đạo đó đi, dù sau đó acc đã đổi việc. Giờ có chữ "khoảng" là app ước tính. Số liệu lúc ${ampm(D.t)}.</div>`;
 }
 // Đánh man rợ: số trong thư là số gói, mỗi gói PACK đơn vị; tăng tốc mỗi món 1 phút. Khớp với loot.py
-const PACK = {lua:1000,go:1000,da:750,vang:500}, SPEED = {tocluyen:"Huấn luyện",tocchua:"Chữa lành",manh20:"Chưa rõ loại"};
+const PACK = {lua:1000,go:1000,da:750,vang:500}, SPEED = {tocluyen:"Huấn luyện",tocchua:"Chữa lành",manh20:"Dùng chung"};
 const LOOT = {tinhthe:"Tinh thể",cau10:"Sách kiến thức cấp 3",moi14:"Sách kiến thức cấp 1",ruong:"Rương tài nguyên cấp 1",danau:"Gỗ mun",quang:"Quặng sắt",gonau:"Da",moi16:"Da (xanh)",xuong:"Xương thú"};
 const speed = m => !m ? "0" : m >= 60 ? `${Math.floor(m / 60)}g${m % 60 ? String(m % 60).padStart(2, "0") : ""}` : m + "p";
 // Từng ngày: a.nd = [[ngày, [lúa, gỗ, đá, vàng tính bằng trăm, gem], man rợ, [phút app chạy, phút đầu, phút cuối], dòng chưa đọc được số, quãng chưa đọc thư], ...], ngày mới trước;
@@ -384,7 +384,7 @@ ${kinds.some(k => list.some(a => got(a, k))) ? chart(list, kinds, now) + `<div c
 ${news()}
 ${D.a.some(a => a.c) ? `<div class="card"><div class="row"><div class="grow b">Tài nguyên ${D.a.length} acc</div><span class="s">số xanh là hôm nay</span></div><div class="res">${ALL.map(k => `<div><svg viewBox="0 0 24 24" stroke="${COLOR[k]}" aria-hidden="true"><path d="${DRAW[k]}"/></svg><b style="color:${COLOR[k]}">${big(sum(have, k))}</b><span class="s on">+${big(sum(gain, k))}</span></div>`).join("")}</div></div>` : `<div class="card"><div class="sum"><div><b>${num(gem.g[0])}</b><span class="s">Gem</span></div><div><b class="on">+${num(D.a.reduce((n, a) => n + (a.g[1] || 0), 0))}</b><span class="s">Gem hôm nay</span></div><div><b>${D.a.filter(a => goods(a).length).length}</b><span class="s">Acc farm mỏ</span></div></div></div>`}
 <div class="card">${D.a.map((a, i) => `<div class="row"><div class="grow"><div class="two"><span class="b">${who(a)}</span><span class="s">${a.p ? `AP ${num(a.p[0])}/${num(a.p[1])}` : "AP chưa đọc"}</span></div><div class="bar o"><i style="width:${a.p ? Math.min(100, 100 * a.p[0] / Math.max(1, a.p[1])) : 0}%"></i></div><div class="s">${esc(jobs(was[i]))}${(f => f ? " · " + f : "")(fleet(a, now))}</div>${a.b !== undefined ? `<div class="two s"><span>${a.b ? `Điểm hành vi ${a.b[2] ? `chưa đọc được lúc ${clock(a.b[2])}, số cũ ${a.b[0]}/100 ngày ${day(a.b[1])}` : `<b class="${a.b[0] >= 80 ? "on" : "bad"}">${a.b[0]}/100</b>, ghi nhận ${day(a.b[1])}`}` : "Điểm hành vi chưa đọc"}</span>${a.x > now ? `<span>ghé lại ${clock(a.x)}</span>` : ""}</div>` : ""}</div></div>`).join("")}</div>
-${seg()}<div class="card"><div class="row"><div class="grow b">Nhiệm vụ hôm nay</div><button class="s" data-do="tab" data-v="viec" style="padding:8px 0">Xem hết ›</button></div><div class="grid">${a.t.filter(t => t[1] !== "off").map(t => `<div>${icon(t[0])}<div style="min-width:0"><div class="b">${TASKS.find(x => x[0] === t[0])[1]}</div><div class="s ${MARK[t[1]][1]}">${t[1] === "ok" && t[3] ? "Xong lúc " + clock(t[3]) : soon(t) ? `<b>${esc(t[2])}</b>` : MARK[t[1]][0]}</div>${t[1] === "none" ? `<div class="s">${esc(seen(t))}</div>` : ""}</div></div>`).join("")}</div></div>${faults(a)}
+${seg()}<div class="card"><div class="row"><div class="grow b">Nhiệm vụ hôm nay</div><button class="s" data-do="tab" data-v="viec" style="padding:8px 0">Xem hết ›</button></div><div class="grid">${a.t.filter(t => t[1] !== "off").map(t => `<div${t[4] ? ' class="hot"' : ""}>${icon(t[0])}<div style="min-width:0"><div class="b">${TASKS.find(x => x[0] === t[0])[1]}</div><div class="s ${MARK[t[1]][1]}">${t[1] === "ok" && t[3] ? "Xong lúc " + clock(t[3]) : t[4] ? `<b>Lỗi ${t[4]} lần liền</b>` : soon(t) ? `<b>${esc(t[2])}</b>` : MARK[t[1]][0]}</div>${t[1] === "none" ? `<div class="s">${esc(seen(t))}</div>` : ""}</div></div>`).join("")}</div></div>${faults(a)}
 ${can ? `<button class="btn" style="width:100%;text-align:center" data-do="order" data-v="moi">Lấy số liệu mới</button>` : ""}`;
   },
   nhat() {                          // nhật ký từng acc, app gửi kèm các dòng mới nhất
@@ -412,8 +412,8 @@ ${D.a.map((a, i) => goods(a).length > 1 ? `<div class="card"><div class="row b">
   viec() {
     const a = D.a[cur], now = Object.fromEntries(a.t.map(t => [t[0], t]));
     return seg() + `<div class="card">${TASKS.map(([k, name]) => {
-      const on = !a.o.includes(k), t = now[k], bad = (a.e || []).find(e => e[0] === k), say = t && t[1] !== "off" ? `${MARK[t[1]][0]}${bad ? ": " + bad[1] + ". " + bad[2] : seen(t) ? ": " + seen(t) : ""}` : t && t[2] !== "đang tắt" ? t[2] || "" : "", rule = MORE[k] && FORGE_RULES.find(r => r[0] === MORE[k]);
-      return `<div class="row ${on ? "lit" : ""}" style="gap:4px"><button data-do="task" data-v="${k}" role="switch" aria-checked="${on}" style="display:flex;align-items:center;gap:11px;flex:1;min-width:0">${icon(k)}<div class="grow"><div class="b">${name}</div><div class="s"><span class="${on ? "on" : ""}">${on ? "Đang bật" : "Đang tắt"}</span>${say && on ? ` · <span class="${MARK[t[1]][1]}">${t && soon(t) ? `<b>${esc(say)}</b>` : esc(say)}</span>` : ""}</div></div>${tick()}</button>${rule ? `<button data-do="open" data-v="${k}" aria-label="Chọn thêm cho ${name}" aria-expanded="${open === k}" style="width:34px;height:44px;text-align:center;color:#9a9eab;font-size:20px">${open === k ? "⌄" : "›"}</button>` : `<span style="width:34px"></span>`}</div>${rule && open === k ? choose(...rule) : ""}`;
+      const on = !a.o.includes(k), t = now[k], bad = (a.e || []).find(e => e[0] === k), say = t && t[1] !== "off" ? `${bad && t[4] ? "" : MARK[t[1]][0] + (bad ? ": " : "")}${bad ? bad[1] + ". " + bad[2] : seen(t) ? ": " + seen(t) : ""}` : t && t[2] !== "đang tắt" ? t[2] || "" : "", rule = MORE[k] && FORGE_RULES.find(r => r[0] === MORE[k]);
+      return `<div class="row ${on ? "lit" : ""} ${on && t && t[4] ? "hot" : ""}" style="gap:4px"><button data-do="task" data-v="${k}" role="switch" aria-checked="${on}" style="display:flex;align-items:center;gap:11px;flex:1;min-width:0">${icon(k)}<div class="grow"><div class="b">${name}</div><div class="s"><span class="${on ? "on" : ""}">${on ? "Đang bật" : "Đang tắt"}</span>${say && on ? ` · <span class="${MARK[t[1]][1]}">${t && soon(t) ? `<b>${esc(say)}</b>` : esc(say)}</span>` : ""}</div></div>${tick()}</button>${rule ? `<button data-do="open" data-v="${k}" aria-label="Chọn thêm cho ${name}" aria-expanded="${open === k}" style="width:34px;height:44px;text-align:center;color:#9a9eab;font-size:20px">${open === k ? "⌄" : "›"}</button>` : `<span style="width:34px"></span>`}</div>${rule && open === k ? choose(...rule) : ""}`;
     }).join("")}</div>`;
   },
   phao() {
@@ -442,7 +442,7 @@ ${fold("khac", "Khác", "Chỉ đánh man rợ, dừng hẳn app", wide(order("m
 <div class="s note">Bấm một lệnh thì bảng đóng lại, bot trả lời trong khung chat. Thay đổi chưa lưu cũng được lưu cùng lúc.</div>`;
   }
 };
-const faults = a => (a.e || []).length ? `<div class="card"><div class="row b">Lý do lỗi, ${who(a)}</div>${a.e.map(([k, why, again]) => `<div class="row">${icon(k)}<div class="grow"><div class="b">${TASKS.find(t => t[0] === k)[1]}</div><div class="s bad">${esc(why)}</div><div class="s">${esc(again)}</div></div></div>`).join("")}</div>` : "";
+const faults = a => (a.e || []).length ? `<div class="card"><div class="row b">Lý do lỗi, ${who(a)}</div>${a.e.map(([k, why, again]) => `<div class="row ${(a.t.find(t => t[0] === k) || [])[4] ? "hot" : ""}">${icon(k)}<div class="grow"><div class="b">${TASKS.find(t => t[0] === k)[1]}</div><div class="s bad">${esc(why)}</div><div class="s">${esc(again)}</div></div></div>`).join("")}</div>` : "";
 const line = ([at, text, bad]) => `<div class="row" style="align-items:flex-start"><span class="s" style="min-width:42px">${esc(at)}</span><div class="grow ${bad ? "bad" : ""}">${say(text)}</div></div>`;
 const doing = () => `<div class="card"><div class="row"><div class="grow"><div class="b">${D.r === "run" ? D.h ? `Đang ở ${say("acc " + D.h)}` : "Đang xem acc nào" : D.r === "held" ? "Đang tạm dừng" : D.r === "wait" ? "Đang chờ" : "App đang dừng"}</div>${D.i ? `<div class="s">${say(D.i)}</div>` : ""}</div></div></div>`;
 function news() {                   // vài dòng nhật ký của acc app đang ở, ngay trên Tổng quan
