@@ -127,6 +127,7 @@ async function load() {
   if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("#0c0d12"); tg.setBackgroundColor("#0c0d12"); } catch (e) {} }
   draw();
   setInterval(() => { if (tab === "quan" || tab === "bao" && rep === "dao") draw(); }, 5000);
+  setInterval(() => { if (tab === "viec" && !document.hidden) draw(); }, 30000);          // giờ huấn luyện đếm ngược theo giờ thật
   if (!key) return;
   const again = async () => { try { const got = await fresh(repo); if (got.v === 1 && got.t > D.t) take(got); } catch (e) {} draw(); };
   if (m) await again();
@@ -148,10 +149,11 @@ function take(got) {                // nhận số liệu mới nhưng giữ nh�
   got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e","z","l","u","nd","sd","hl","rb"]) old.a[i][k] = a[k]; });
   for (const k of ["t","r","h","y","c","i","sp"]) old[k] = got[k];
 }
+const capsOf = y => y.caps || (y.cap ? [y.cap] : []);          // các cấp pháo đài đã chọn, từ nhỏ đến lớn; rỗng là theo game
 function fortChange() {
   if (!fort || !fortWas) return null;
   const out = {};
-  if (fort.cap !== fortWas.cap) out.cap = fort.cap;
+  if (capsOf(fort).join() !== capsOf(fortWas).join()) out.caps = capsOf(fort);
   for (const k of ["vai","doi"]) { const some = Object.entries(fort[k]).filter(([a, v]) => fortWas[k][a] !== v); if (some.length) out[k] = Object.fromEntries(some); }
   return Object.keys(out).length ? out : null;
 }
@@ -477,7 +479,7 @@ ${on ? `<div class="row"><div class="grow"><div class="two"><span class="b">Lư�
       const state = !on || !part ? "" : rest ? "nghỉ đợt này" : gather ? (n === undefined ? "chưa xem quân" : `${n}/${KEEP} đạo ở thành`) : "đang tham gia";
       return fold("vai" + a.k, `${who(a)}${state ? ` <span class="s ${n >= KEEP ? "on" : ""}" style="float:right;font-weight:400">${state}</span>` : ""}`, `${gather && part && !rest ? `<span class="bar" style="display:block"><i style="width:${100 * (n || 0) / KEEP}%"></i></span>` : ""}${ROLES.find(r => r[0] === fort.vai[a.k])[1]}${team ? `, đội ${fort.doi[a.k]}` : ""} · ${esc(jobs(was[D.a.indexOf(a)]))}${out ? ` · ${out} đạo ngoài mỏ` : ""}`,
         pick("Vai", ROLES.map(([v, text]) => one("role", a.k, v, text, fort.vai[a.k] === v)).join("")) + (team ? pick("Đội quân lưu sẵn khi tập kết", [1,2,3,4,5,6,7].map(n => one("team", a.k, n, "Đội " + n, fort.doi[a.k] === n)).join("")) : "")); }).join("")}
-${fold("cap", "Cấp pháo đài", fort.cap ? "Cấp " + fort.cap : "Theo game", pick("Chọn cấp", [...FORT_LEVELS, 0].map(n => one("level", "", n, n ? "Cấp " + n : "Theo game", fort.cap === n)).join("")))}</div>
+${fold("cap", "Cấp pháo đài", capsOf(fort).length ? "Cấp " + capsOf(fort).join(", ") : "Theo game", pick(`Chọn một hoặc nhiều cấp<div class="s" style="font-weight:400;margin-top:3px">App tìm từ cấp nhỏ đến cấp lớn, không có thì sang cấp kế.</div>`, [...FORT_LEVELS, 0].map(n => one("level", "", n, n ? "Cấp " + n : "Theo game", n ? capsOf(fort).includes(n) : !capsOf(fort).length)).join("")))}</div>
 <div class="s note">Quân đào xong tự về, app không gọi về. ${KEEP > 1 ? `Mở 2 tập kết cùng lúc, các acc có vai Join vào cả hai. ${on ? "" : `Mỗi acc tập kết mở ${goal} lượt, tổng ${goal * callersOf(fort.vai).length} lượt. `}Mỗi acc giữ 2 đạo ở thành` : "Mỗi lần mở 1 tập kết, mỗi acc giữ 1 đạo ở thành. Muốn mở 2 tập kết cùng lúc thì chọn vai Vừa tập kết vừa Join cho 2 acc"}, các đạo còn lại vẫn farm. Việc trong thành chờ đánh xong mới làm.</div>`;
   },
   lenh() {
@@ -513,7 +515,7 @@ const DO = {
   acc: d => { cur = +d.i; }, hour: d => { hour = +d.v; }, view: d => { all = d.i === "-1"; if (!all) cur = +d.i; }, tab: d => { tab = d.v; open = ""; scrollTo(0, 0); }, farm: d => { cur = +d.i; farm(+d.i, d.v); }, move: d => move(+d.i, d.k, +d.v),
   fight: d => { D.a[d.i].f = D.a[d.i].f ? 0 : 1; }, rule: d => { D.a[cur].r[d.k] = +d.v; }, open: d => { open = open === d.v ? "" : d.v; }, order: d => { if (d.v !== "dung" || word === "dung") send(d.v); else { word = "dung"; ask(); } },
   speed: d => { const end = D.a.find(a => a.k === d.v).hl.find(h => h[0] === d.k)[1], go = ok => { if (ok) send(`tangtoc:${d.v}:${d.k}`); }, text = `Dùng tăng tốc cho ${CAMPS[d.k][0]}, còn ${span(end - Date.now() / 1000)}? Dùng món huấn luyện trước, hết mới tới món chung. Không tốn gem.`; if (tg.showConfirm) tg.showConfirm(text, go); else go(confirm(text)); },
-  diary: d => { cur = +d.i; tab = "nhat"; scrollTo(0, 0); }, hours: d => { set = {...set, hours: +d.v, stop: ""}; }, rep: d => { rep = d.v; }, past: d => { past = d.v === today() ? "" : d.v; }, hunt: d => { hunt = hunt === d.v ? "" : d.v; }, role: d => { fort.vai[d.k] = d.v; }, team: d => { fort.doi[d.k] = +d.v; }, level: d => { fort.cap = +d.v; }, goal: d => { goal = +d.v; },
+  diary: d => { cur = +d.i; tab = "nhat"; scrollTo(0, 0); }, hours: d => { set = {...set, hours: +d.v, stop: ""}; }, rep: d => { rep = d.v; }, past: d => { past = d.v === today() ? "" : d.v; }, hunt: d => { hunt = hunt === d.v ? "" : d.v; }, role: d => { fort.vai[d.k] = d.v; }, team: d => { fort.doi[d.k] = +d.v; }, level: d => { const n = +d.v, c = capsOf(fort); fort.caps = !n ? [] : c.includes(n) ? c.filter(k => k !== n) : [...c, n].sort((a, b) => a - b); }, goal: d => { goal = +d.v; },
   task: d => { if (!can) return; const a = D.a[cur]; a.o = a.o.includes(d.v) ? a.o.filter(t => t !== d.v) : [...a.o, d.v]; }
 };
 document.addEventListener("change", e => {
