@@ -143,7 +143,7 @@ function take(got) {                // nhận số liệu mới nhưng giữ nh�
   if (got.av) keepFaces(got.av);
   const dirty = D && (Object.keys(changes()).length || fortChange()), old = D;
   if (!dirty || got.a.length !== old.a.length) { D = got; was = JSON.parse(JSON.stringify(D.a)); fort = JSON.parse(JSON.stringify(D.y || null)); fortWas = JSON.parse(JSON.stringify(fort)); return; }
-  got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e","z","l","u","nd","sd","gm","hl"]) old.a[i][k] = a[k]; });
+  got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e","z","l","u","nd","sd","hl"]) old.a[i][k] = a[k]; });
   for (const k of ["t","r","h","y","c","i"]) old[k] = got[k];
 }
 function fortChange() {
@@ -216,10 +216,9 @@ function lanes(a, list, now) {      // từng đạo của một acc: đang đà
     return `<div class="row lit">${icon(t.kind || (t.p === "f" ? "campaign" : "land"))}<div class="grow"><div class="two"><span class="b ${t.p === "h" ? "s" : ""}">Đạo ${n + 1} · ${text}</span>${timed ? `<span class="s" style="white-space:nowrap">còn ${span(left)}</span>` : ""}</div>${timed ? `<div class="bar ${t.p === "m" ? "" : "o"}"><i style="width:${done * 100}%"></i></div>` : ""}<div class="s">${more}</div></div></div>`;
   }).join("");
 }
-const places = a => a.gm && a.gm.length ? `<div class="card"><div class="row"><div class="grow b">Nơi hay có mỏ gem</div><span class="s">quanh thành ${who(a)}</span></div>${a.gm.map(([x, y, n]) => `<div class="row"><span class="grow">X:${num(+x).replace(/\D/g, "")} Y:${num(+y).replace(/\D/g, "")}</span><span class="s">thấy ${num(+n)} lần</span></div>`).join("")}</div>` : "";
 function marching() {               // mục Đạo farm trong Báo cáo: mọi acc trên một trang
   const now = Date.now() / 1000;
-  return D.a.map(a => { const list = troops(a, now); return `<div class="card"><div class="row"><div class="grow b">${who(a, 30)}</div><span class="s">${farming(list)}/${a.u.n} đạo đang farm</span></div>${lanes(a, list, now)}</div>${places(a)}`; }).join("")
+  return D.a.map(a => { const list = troops(a, now); return `<div class="card"><div class="row"><div class="grow b">${who(a, 30)}</div><span class="s">${farming(list)}/${a.u.n} đạo đang farm</span></div>${lanes(a, list, now)}</div>`; }).join("")
     + `<div class="s note">Loại mỏ là loại lúc app cử đạo đó đi, dù sau đó acc đã đổi việc. Giờ có chữ "khoảng" là app ước tính. Số liệu lúc ${ampm(D.t)}.</div>`;
 }
 // Đánh man rợ: số trong thư là số gói, mỗi gói PACK đơn vị; tăng tốc mỗi món 1 phút. Khớp với loot.py
@@ -408,7 +407,7 @@ ${can ? `<button class="btn" style="width:100%;text-align:center" data-do="order
     if (!u) return back + `<div class="card"><div class="row s">App trên máy còn là bản cũ. Cài bản mới thì trang này hiện đủ từng đạo quân.</div></div>`;
     const list = troops(a, now), home = list.filter(t => t.p === "h").length;
     const state = {run:"App đang chạy" + (D.h ? `, đang ở ${say("acc " + D.h)}` : ""), held:"App đang tạm dừng, chưa cử thêm đạo nào", wait:"App đang chờ vì acc mở ở thiết bị khác", stop:"App đang dừng, chưa cử thêm đạo nào"}[D.r];
-    return back + `<div class="card"><div class="row"><div class="grow"><div class="b" style="font-size:18px">${farming(list)}/${u.n} đạo đang farm${home ? `, ${home} đạo ở thành` : ""}</div><div class="s">${state}</div></div></div></div><div class="card">${lanes(a, list, now)}</div>${places(a)}
+    return back + `<div class="card"><div class="row"><div class="grow"><div class="b" style="font-size:18px">${farming(list)}/${u.n} đạo đang farm${home ? `, ${home} đạo ở thành` : ""}</div><div class="s">${state}</div></div></div></div><div class="card">${lanes(a, list, now)}</div>
 <div class="s note">${u.e ? `Giờ có chữ "khoảng" là app ước tính từ lúc cử quân đi${u.s && u.o < 0 ? `, lần cuối app xem acc này là ${clock(u.s)}` : ""}. Tới lượt acc này app sẽ xem lại.` : "Giờ đọc thẳng từ game."} Số liệu lúc ${ampm(D.t)}.</div>`;
   },
   farm() {
