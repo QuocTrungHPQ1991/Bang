@@ -62,11 +62,12 @@ select{background:#1b1d27;color:inherit;border:1px solid #323543;border-radius:1
 <script>
 "use strict";
 // Bảng chọn: phải khớp với telegram.py, test_panel_page_matches_app kiểm việc này
-const TASKS = [["forge","Lò rèn"],["help","Trợ giúp liên minh"],["chest","Rương miễn phí"],["dispatch","Điều động"],["travel","Du lịch"],["train","Huấn luyện lính"],["heal","Chữa lành"],["study","Sức mạnh kiến thức"],["campaign","Chinh phạt"],["donate","Đóng góp liên minh"],["canyon","Hoàng hôn hẻm núi"],["scroll","Vòng cuộn"],["greet","Quà nhân vật"],["trade","Trạm Dịch"],["quests","Quà nhiệm vụ ngày"],["ally","Mỏ liên minh"],["land","Thu nhập lãnh thổ"],["behave","Điểm hành vi"],["vip","Quà VIP"],["present","Quà liên minh"],["few","Có ít làm nhiều"]];
+const TASKS = [["forge","Lò rèn"],["help","Trợ giúp liên minh"],["chest","Rương bạc"],["chest_gold","Rương vàng"],["chest_gear","Rương trang bị"],["dispatch","Điều động"],["travel","Du lịch"],["train","Huấn luyện lính"],["heal","Chữa lành"],["study","Sức mạnh kiến thức"],["campaign","Chinh phạt"],["donate","Đóng góp liên minh"],["canyon","Hoàng hôn hẻm núi"],["scroll","Vòng cuộn"],["greet","Quà nhân vật"],["trade","Trạm Dịch"],["quests","Quà nhiệm vụ ngày"],["ally","Mỏ liên minh"],["land","Thu nhập lãnh thổ"],["behave","Điểm hành vi"],["vip","Quà VIP"],["present","Quà liên minh"],["few","Có ít làm nhiều"]];
 const GEM_RULES = [["xa","Tìm mỏ xa nhà nhất",["50 km","100 km","150 km","200 km"]],["mo","Số mỏ mỗi chuyến",["2–3 mỏ","3–6 mỏ","5–10 mỏ","6–15 mỏ","10–15 mỏ"]],["dutru","Tìm mỏ dự trù",["Khi quân đang về","Cả lúc quân đang đào"]],["linh","Số lính mỗi đạo",["20.000 lính","30.000 lính","40.000 lính","50.000 lính"]],["nghi","Nghỉ trong thành sau mỗi chuyến",["Không nghỉ","5–10 phút","10–15 phút"]]];
 const GOODS_RULES = [["muc","Mức mỏ",["Mức 4","Mức 5","Mức 6","Mức 7","Mức 8"]],["quan","Số lính mỗi đạo",["Game tự xếp","20.000 lính","30.000 lính","40.000 lính","50.000 lính"]]];
 const FORGE_RULES = [["ren","Vật liệu sản xuất ở Lò rèn",["Không sản xuất","Da","Quặng sắt","Gỗ mun","Xương thú"]],["cap","Cấp lính huấn luyện",["Cao nhất","Cấp II","Cấp III","Cấp IV","Cấp V","Không luyện"]],["nhanh","Tăng tốc huấn luyện",["Không dùng","Dùng"]],["duoi","Chỉ tăng tốc khi còn dưới",["2 giờ","4 giờ","6 giờ","8 giờ","12 giờ","24 giờ"]],["tram","Dùng gem mua dòng 1 ở Trạm Dịch",["Không","Có"]]];
 const QUEUE = 5;
+const CHESTS = ["chest","chest_gold","chest_gear"];
 const MORE = {forge:"ren", train:"cap", trade:"tram"};          // nhiệm vụ có phần chọn thêm
 const PULL_TEAMS = [1,2,3,4,5];
 const PULL_HOURS = [1,24];          // ít nhất và nhiều nhất mấy tiếng, chọn bằng thanh trượt
@@ -88,7 +89,8 @@ const $ = id => document.getElementById(id), tg = window.Telegram && Telegram.We
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const num = v => v == null ? "–" : Number(v).toLocaleString("vi-VN");
 const ampm = t => { const d = new Date(t * 1000); return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${d.getHours() < 12 ? "AM" : "PM"}`; };
-const icon = k => `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DRAW[k] || DRAW.donate}"/></svg></div>`;
+const icon = k => CHESTS.includes(k) && k !== "chest" ? icon("chest") : `<div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DRAW[k] || DRAW.donate}"/></svg></div>`;
+const until = end => { const s = Math.ceil(end - Date.now() / 1000), d = Math.floor(s / 86400); return s <= 0 ? "Có lượt miễn phí" : (d ? d + " ngày " : "") + [s % 86400 / 3600, s % 3600 / 60, s % 60].map(n => String(Math.floor(n)).padStart(2, "0")).join(":"); };
 const clock = t => new Date(t * 1000).toTimeString().slice(0, 5);
 const face = (a, size = 26) => {      // avatar của acc; chưa có hình thì trả về rỗng
   const i = FACE ? FACE[0].indexOf(a.k) : -1, n = i < 0 ? 0 : FACE[0].length;
@@ -115,7 +117,7 @@ const bytes = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/").
 const inflate = async raw => JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate"))).text());
 const can = !!tg && tg.platform !== "unknown";          // mở bằng nút trong Telegram mới gửi lệnh được, mở bằng link thì chỉ xem
 const part = name => (new RegExp(`[#&]${name}=([^&]+)`).exec(location.hash) || [])[1] || "";
-let D, was, set = {}, tab = "tong", cur = 0, lost = false, all = true, hour = null, open = "", word = "", note = "", key = null, fort, fortWas, goal = 10, rep = "tai", past = "", hunt = "", FACE = null;
+let D, was, set = {}, tab = "tong", cur = 0, lost = false, all = true, hour = null, open = "", word = "", note = "", key = null, fort, fortWas, goal = 10, rep = "tai", past = "", hunt = "", FACE = null, calls = {};
 
 async function load() {
   const m = /[#&?]s=([A-Za-z0-9_-]+)/.exec(location.href), repo = decodeURIComponent(part("r"));
@@ -132,6 +134,7 @@ async function load() {
   draw();
   setInterval(() => { if (tab === "quan" || tab === "bao" && rep === "dao") draw(); }, 5000);
   setInterval(() => { if (tab === "viec" && !document.hidden) draw(); }, 30000);          // giờ huấn luyện đếm ngược theo giờ thật
+  setInterval(() => { if (!document.hidden) document.querySelectorAll("[data-end]").forEach(x => { x.textContent = until(+x.dataset.end); }); }, 1000);          // giờ rương đếm từng giây, không vẽ lại cả trang
   if (!key) return;
   const again = async () => { try { const got = await fresh(repo); if (got.v === 1 && got.t > D.t) take(got); } catch (e) {} draw(); };
   if (m) await again();
@@ -150,8 +153,8 @@ function take(got) {                // nhận số liệu mới nhưng giữ nh�
   if (got.av) keepFaces(got.av);
   const dirty = D && (Object.keys(changes()).length || fortChange()), old = D;
   if (!dirty || got.a.length !== old.a.length) { D = got; was = JSON.parse(JSON.stringify(D.a)); fort = JSON.parse(JSON.stringify(D.y || null)); fortWas = JSON.parse(JSON.stringify(fort)); return; }
-  got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e","z","l","u","nd","sd","hl","rb","hv"]) old.a[i][k] = a[k]; });
-  for (const k of ["t","r","h","y","m","c","i","sp"]) old[k] = got[k];
+  got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e","z","l","u","nd","sd","hl","rb","rw","hv"]) old.a[i][k] = a[k]; });
+  for (const k of ["t","r","h","y","m","c","i","sp","rc"]) old[k] = got[k];
 }
 const capsOf = y => y.caps || (y.cap ? [y.cap] : []);          // các cấp pháo đài đã chọn, từ nhỏ đến lớn; rỗng là theo game
 function fortChange() {
@@ -209,10 +212,10 @@ ${bad ? `<div class="row bad" role="alert"><b>${bad}</b></div>` : ""}<div class=
 function troops(a, now) {           // đủ mọi đạo của một acc: {kind, p: g đi | m đào | b về | w chưa rõ giờ | f đánh man rợ | h ở thành, from, to}
   const u = a.u, out = [];
   a.q.forEach(([kind, p, from, to, end, level], n) => {
-    const back = u.b[n] || (p === "g" ? to - from : 0);
+    const back = u.b[n] || (p === "g" ? to - from : 0), id = p === "g" ? end || to : p === "m" ? to : 0;
     if (p === "g" && end && now >= to) [p, from, to] = ["m", to, end];
     if (p === "m" && back && now >= to) [p, from, to] = ["b", to, to + back];
-    if (p === "w" || now < to) out.push({kind, p, from, to, level});
+    if (p === "w" || now < to) out.push({kind, p, from, to, level, id: p === "b" ? 0 : id});
   });
   if (u.l) out.unshift({kind: "ally", p: "w"});
   if (u.o >= 0 && D.r !== "stop") {             // app đang nhìn thấy cột quân: tin số đạo đó hơn giờ tính sẵn
@@ -376,7 +379,24 @@ const fold = (key, title, say, body) => `<button class="row" data-do="open" data
 const order = (v, text, more = "") => `<button class="btn ${more}" data-do="order" data-v="${v}">${text}</button>`;
 const short = a => face(a, 24) || "Acc " + esc(a.k);
 const seg = () => `<div class="seg">${D.a.map((a, i) => `<button data-do="acc" data-i="${i}" class="${i === cur ? "x" : ""}" aria-pressed="${i === cur}">${who(a)}</button>`).join("")}</div>`;
-const backs = list => !can || !list.some(a => a.hv) ? "" : `<div class="card">${list.filter(a => a.hv).map(a => `<div class="row"><div class="grow"><div class="b">${who(a)}</div><div class="s">${a.hv === 1 ? "Đang gọi quân về" : a.hv === 2 ? "Quân ở thành, chờ bạn cho farm lại" : esc(a.w) || "Đang farm"}</div></div>${a.hv < 3 ? `<button class="btn" data-do="order" data-v="farmlai:${a.k}">Cho farm lại</button>` : `<button class="btn" data-do="back" data-v="${a.k}">Gọi quân về</button>`}</div>`).join("")}</div>`;
+const outside = a => a.u ? troops(a, Date.now() / 1000).filter(t => "gm".includes(t.p) && t.id) : [];          // các đạo gọi về được từng đạo: đang tới mỏ hoặc đang đào
+const chosen = (a, list) => {        // số liệu mới có thể lệch vài giây so với lúc chọn: mỗi giờ đã chọn lấy đạo gần nhất
+  const out = [];
+  for (const at of calls[a.k] || []) { const t = list.filter(t => !out.includes(t) && Math.abs(t.id - at) < 90).sort((x, y) => Math.abs(x.id - at) - Math.abs(y.id - at))[0]; if (t) out.push(t); }
+  return out;
+};
+const ore = t => [KIND[t.kind] || "Mỏ", t.level ? `mức ${t.level}` : ""].filter(Boolean).join(" ");
+function backs(list) {               // Gọi quân về: các đạo đang farm của từng acc, bấm thì xổ ra để chọn đạo hoặc gọi hết
+  if (!can || !list.some(a => a.hv)) return "";
+  const now = Date.now() / 1000;
+  return `<div class="card">${list.filter(a => a.hv).map(a => {
+    const out = outside(a), all = a.u ? farming(troops(a, now)) : 0, on = a.hv === 3 && open === "ve" + a.k, mine = chosen(a, out);
+    const text = a.hv === 1 ? "Đang gọi quân về" : a.hv === 2 ? "Ở thành chờ bạn cho farm lại" : a.u ? "" : esc(a.w) || "Đang farm";
+    const some = out.map(t => `${ore(t)} · ${t.p === "g" ? "đang đi tới mỏ" : "còn " + span(t.to - now)}`);
+    if (all > out.length) some.push(`${all - out.length} đạo chưa rõ giờ`);
+    return `<div class="row"><div class="grow"><div class="b">${who(a)}${a.u ? ` <span class="s">${all}/${a.u.n} đạo đang farm</span>` : ""}</div>${text ? `<div class="s">${text}</div>` : ""}${on ? "" : some.map(t => `<div class="s">${t}</div>`).join("")}</div>${a.hv < 3 ? `<button class="btn" data-do="order" data-v="farmlai:${a.k}">Cho farm lại</button>` : !D.rc || !a.u ? `<button class="btn" data-do="back" data-v="${a.k}">Gọi quân về</button>` : `<button class="btn ${on ? "x" : ""}" data-do="open" data-v="ve${a.k}" aria-expanded="${on}">Gọi quân về</button>`}</div>${on ? out.map(t => { const x = mine.includes(t); return `<button class="row ${x ? "lit" : ""}" data-do="call" data-k="${a.k}" data-v="${t.id}" role="checkbox" aria-checked="${x}">${icon(t.kind)}<span class="grow"><span class="b" style="display:block">${ore(t)}</span><span class="s">${t.p === "g" ? `Đang đi, tới mỏ ${ampm(t.to)}` : `Đang đào, còn ${span(t.to - now)}, xong ${ampm(t.to)}`}</span></span>${tick()}</button>`; }).join("") + `<div class="row s">${out.length ? "Chọn đạo cần gọi, hoặc gọi hết. " : "App chưa đọc được giờ của từng đạo nên chỉ gọi hết được. "}Đạo về sớm chỉ mang phần đã đào. Đạo không gọi vẫn đào xong rồi tự về. Quân ở thành tới khi bạn bấm Cho farm lại.</div><div class="wide">${out.length ? `<button class="btn go" data-do="recall" data-v="${a.k}" ${mine.length ? "" : "disabled"}>${mine.length ? `Gọi ${mine.length} đạo đã chọn` : "Chưa chọn đạo"}</button>` : ""}<button class="btn stop ${out.length ? "" : "full"}" data-do="back" data-v="${a.k}">Gọi hết quân về</button></div>` : ""}`;
+  }).join("")}</div>`;
+}
 const pick = (title, list) => `<div class="row"><div class="grow"><div class="b" style="margin-bottom:8px">${title}</div><div class="pick">${list}</div></div></div>`, one = (act, k, v, text, x) => `<button data-do="${act}" data-k="${k}" data-v="${v}" class="${x ? "x" : ""}" aria-pressed="${x}">${text}</button>`;
 const tick = on => `<span class="sw"><i></i></span>`;
 const choose = (key, title, names) => `<div class="row"><div class="grow"><div class="b" style="margin-bottom:8px">${title}</div><div class="pick">${names.map((n, v) => `<button data-do="rule" data-k="${key}" data-v="${v}" class="${D.a[cur].r[key] === v ? "x" : ""}" aria-pressed="${D.a[cur].r[key] === v}">${n}</button>`).join("")}</div></div></div>`;
@@ -392,7 +412,11 @@ function camps(a) {                 // huấn luyện còn bao lâu ở từng t
 <button class="row ${use ? "lit" : ""}" data-do="rule" data-k="nhanh" data-v="${use ? 0 : 1}" role="switch" aria-checked="${use}">${icon("speed")}<div class="grow"><div class="b">Dùng tăng tốc huấn luyện</div><div class="s">${use ? "Mỗi trại một mẻ mỗi ngày, không tốn gem" : "Để lính tự luyện xong"}</div></div>${tick()}</button>${use ? choose(...rule("duoi")) : ""}</div>`;
 }
 const soon = t => (t[2] || "").startsWith("Ngày mai");
-const silver = a => a.rb === undefined ? "" : `<div class="row"><div class="grow"><div class="b">Rương bạc miễn phí còn lại</div><div class="s">${a.rb ? "Xem lúc " + clock(a.rb[1]) : "Hôm nay app chưa mở quán rượu của acc này"}</div></div><div class="b">${a.rb ? a.rb[0] + "/10 lượt" : "Chưa rõ"}</div></div>`;
+const nextFree = (a, k) => {         // đếm ngược tới lượt miễn phí kế tiếp của một rương: a.rw = [bạc, vàng, trang bị], 0 là app chưa đọc được
+  const end = (a.rw || [])[CHESTS.indexOf(k)];
+  return !a.rw ? "" : end ? `<span data-end="${end}" style="font-variant-numeric:tabular-nums;white-space:nowrap">${until(end)}</span>` : "Chưa đọc giờ";
+};
+const silver = a => a.rw ? `<div class="row"><div class="grow b">Lượt rương miễn phí kế tiếp</div></div>` + CHESTS.map(k => { const s = k === "chest" && a.rb; return `<div class="row ${a.o.includes(k) ? "" : "lit"}">${icon(k)}<div class="grow"><div class="two"><span class="b">${TASKS.find(t => t[0] === k)[1]}</span><span class="b">${nextFree(a, k)}</span></div><div class="s">${[s ? s[0] ? `Còn ${s[0]}/10 lượt, xem lúc ${clock(s[1])}` : "Hết 10 lượt, đếm tới ngày mới" : "", a.o.includes(k) ? "Đang tắt" : !a.rw[CHESTS.indexOf(k)] ? "Lượt tới quán rượu app sẽ đọc giờ" : a.rw[CHESTS.indexOf(k)] < Date.now() / 1000 ? "App mở khi ghé acc này" : s ? "" : "Tới giờ app tự mở"].filter(Boolean).join(" · ")}</div></div></div>`; }).join("") : a.rb === undefined ? "" : `<div class="row"><div class="grow"><div class="b">Rương bạc miễn phí còn lại</div><div class="s">${a.rb ? "Xem lúc " + clock(a.rb[1]) : "Hôm nay app chưa mở quán rượu của acc này"}</div></div><div class="b">${a.rb ? a.rb[0] + "/10 lượt" : "Chưa rõ"}</div></div>`;
 const seen = t => [t[2], t[1] === "none" && t[3] ? "xem lúc " + clock(t[3]) : ""].filter(Boolean).join(", ");
 const jobs = a => a.j.length ? (a.f ? "Đánh man rợ rồi farm " : "Chỉ farm ") + a.j.map(k => KIND[k].toLowerCase()).join(", ") : a.m === "manro" ? "Chỉ đánh man rợ" : "Nghỉ";
 // Báo cáo: a.z = [[[giờ, lúa, gỗ, đá, vàng, gem], ...], [[phút đầu, phút cuối] đã đọc thư], dòng chưa đọc được số, tổng hôm qua]; tài nguyên tính bằng trăm
@@ -483,8 +507,8 @@ ${D.a.map((a, i) => goods(a).length > 1 ? `<div class="card"><div class="row b">
     const a = D.a[cur], now = Object.fromEntries(a.t.map(t => [t[0], t]));
     return seg() + camps(a) + `<div class="card">${TASKS.map(([k, name]) => {
       const on = !a.o.includes(k), t = now[k], bad = (a.e || []).find(e => e[0] === k), say = t && t[1] !== "off" ? `${bad && t[4] ? "" : MARK[t[1]][0] + (bad ? ": " : "")}${bad ? bad[1] + ". " + bad[2] : seen(t) ? ": " + seen(t) : ""}` : t && t[2] !== "đang tắt" ? t[2] || "" : "", rule = MORE[k] && FORGE_RULES.find(r => r[0] === MORE[k]);
-      return `<div class="row ${on ? "lit" : ""} ${on && t && t[4] ? "hot" : ""}" style="gap:4px"><button data-do="task" data-v="${k}" role="switch" aria-checked="${on}" style="display:flex;align-items:center;gap:11px;flex:1;min-width:0">${icon(k)}<div class="grow"><div class="b">${name}</div><div class="s"><span class="${on ? "on" : ""}">${on ? "Đang bật" : "Đang tắt"}</span>${say && on ? ` · <span class="${MARK[t[1]][1]}">${t && soon(t) ? `<b>${esc(say)}</b>` : esc(say)}</span>` : ""}</div></div>${tick()}</button>${rule ? `<button data-do="open" data-v="${k}" aria-label="Chọn thêm cho ${name}" aria-expanded="${open === k}" style="width:34px;height:44px;text-align:center;color:#c3c7d2;font-size:20px">${open === k ? "⌄" : "›"}</button>` : `<span style="width:34px"></span>`}</div>${rule && open === k ? choose(...rule) : ""}`;
-    }).join("")}${silver(a)}</div>`;
+      return `<div class="row ${on ? "lit" : ""} ${on && t && t[4] ? "hot" : ""}" style="gap:4px"><button data-do="task" data-v="${k}" role="switch" aria-checked="${on}" style="display:flex;align-items:center;gap:11px;flex:1;min-width:0">${icon(k)}<div class="grow"><div class="b">${name}</div>${CHESTS.includes(k) && a.rw ? `<div class="s">Lượt kế tiếp: <b>${nextFree(a, k)}</b></div>` : ""}<div class="s"><span class="${on ? "on" : ""}">${on ? "Đang bật" : "Đang tắt"}</span>${say && on ? ` · <span class="${MARK[t[1]][1]}">${t && soon(t) ? `<b>${esc(say)}</b>` : esc(say)}</span>` : ""}</div></div>${tick()}</button>${rule ? `<button data-do="open" data-v="${k}" aria-label="Chọn thêm cho ${name}" aria-expanded="${open === k}" style="width:34px;height:44px;text-align:center;color:#c3c7d2;font-size:20px">${open === k ? "⌄" : "›"}</button>` : `<span style="width:34px"></span>`}</div>${rule && open === k ? choose(...rule) : ""}`;
+    }).join("")}${a.rw ? "" : silver(a)}</div>`;
   },
   phao() {
     const y = D.y, on = y.on, st = y.st, home = y.nha || {}, gather = on && st === "prep" && !y.n, now = Date.now() / 1000, role = a => fortWas.vai[a.k];
@@ -535,7 +559,7 @@ function news() {                   // vài dòng nhật ký của acc app đang
   if (!a.l) return "";
   return `<div class="card"><div class="row"><div class="grow"><div class="b">Nhật ký 1 giờ qua</div><div class="s">${D.i ? say(D.i) : who(a)}</div></div><button class="btn" data-do="diary" data-i="${D.a.indexOf(a)}">Xem từng acc</button></div>${a.l.slice(0, 3).map(line).join("") || `<div class="row s">Trong 1 giờ qua app chưa làm gì ở acc này.</div>`}</div>`;
 }
-const needs = p => `Cần chừng ${num(1300 * p.gio * Math.max(1, p.doi.length))} điểm hành động, hết điểm thì dừng sớm.`;          // đo 30/12: một đạo kéo hai tiếng tốn 2.646 điểm
+const needs = p => `Hết ${p.gio} tiếng thì app gọi quân về rồi làm việc khác, dù còn điểm. Kéo đủ giờ tốn chừng ${num(1300 * p.gio * Math.max(1, p.doi.length))} điểm hành động, hết điểm thì dừng sớm.`;          // đo 30/12: một đạo kéo hai tiếng tốn 2.646 điểm
 const bottles = p => p.ap ? `Thêm ${num(p.ap)} từ bình` : "Chỉ miễn phí";
 let sliding = 0;                    // đang kéo thanh số tiếng hay số điểm: chưa vẽ lại trước lúc này
 document.addEventListener("input", e => {
@@ -562,6 +586,8 @@ const DO = {
   acc: d => { cur = +d.i; }, hour: d => { hour = +d.v; }, view: d => { all = d.i === "-1"; if (!all) cur = +d.i; }, tab: d => { tab = d.v; open = ""; scrollTo(0, 0); }, farm: d => { cur = +d.i; farm(+d.i, d.v); }, move: d => move(+d.i, d.k, +d.v),
   fight: d => { D.a[d.i].f = D.a[d.i].f ? 0 : 1; }, rule: d => { D.a[cur].r[d.k] = +d.v; }, pull: () => send(pullOrder()), pmode: d => { pullNow().cach = +d.v; }, pnum: d => { pullNow().danh = +d.v; }, unpull: d => send({acc: d.k, stop: 1}), pteam: d => { const p = pullNow(), n = +d.v; p.doi = p.doi.includes(n) ? p.doi.filter(k => k !== n) : [...p.doi, n].sort(); }, pfarm: d => { const p = pullNow(); p.farm = !d.v ? [] : d.v === "gem" ? ["gem"] : p.farm.includes("gem") ? [d.v] : p.farm.includes(d.v) ? p.farm.filter(k => k !== d.v) : [...p.farm, d.v]; }, open: d => { open = open === d.v ? "" : d.v; }, order: d => { if (d.v !== "dung" || word === "dung") send(d.v); else { word = "dung"; ask(); } },
   speed: d => { const end = D.a.find(a => a.k === d.v).hl.find(h => h[0] === d.k)[1], go = ok => { if (ok) send(`tangtoc:${d.v}:${d.k}`); }, text = `Dùng tăng tốc cho ${CAMPS[d.k][0]}, còn ${span(end - Date.now() / 1000)}? Dùng món huấn luyện trước, hết mới tới món chung. Không tốn gem.`; if (tg.showConfirm) tg.showConfirm(text, go); else go(confirm(text)); },
+  call: d => { const at = +d.v, list = outside(D.a.find(a => a.k === d.k)), mine = chosen(D.a.find(a => a.k === d.k), list).map(t => t.id); calls[d.k] = mine.includes(at) ? mine.filter(t => t !== at) : [...mine, at]; },
+  recall: d => { const a = D.a.find(a => a.k === d.v), list = outside(a), mine = chosen(a, list), go = ok => { if (ok) send(`goive:${d.v}:${mine.map(t => t.id).join(",")}`); }, text = `Gọi ${mine.length} đạo của ${"acc " + d.v} về thành: ${mine.map(t => ore(t).toLowerCase()).join(", ")}? Các đạo khác đào xong tự về, và quân ở thành tới khi bạn bấm Cho farm lại.`; if (!mine.length) return; if (tg.showConfirm) tg.showConfirm(text, go); else go(confirm(text)); },
   back: d => { const go = ok => { if (ok) send(`goive:${d.v}`); }, text = `Gọi hết quân của ${"acc " + d.v} về thành? Đạo đang đào về sớm với phần đã đào được, và quân ở thành tới khi bạn bấm Cho farm lại.`; if (tg.showConfirm) tg.showConfirm(text, go); else go(confirm(text)); },
   diary: d => { cur = +d.i; tab = "nhat"; scrollTo(0, 0); }, hours: d => { set = {...set, hours: +d.v, stop: ""}; }, rep: d => { rep = d.v; }, past: d => { past = d.v === today() ? "" : d.v; }, hunt: d => { hunt = hunt === d.v ? "" : d.v; }, role: d => { fort.vai[d.k] = d.v; }, team: d => { fort.doi[d.k] = +d.v; }, level: d => { const n = +d.v, c = capsOf(fort); fort.caps = !n ? [] : c.includes(n) ? c.filter(k => k !== n) : [...c, n].sort((a, b) => a - b); }, goal: d => { goal = +d.v; },
   task: d => { if (!can) return; const a = D.a[cur]; a.o = a.o.includes(d.v) ? a.o.filter(t => t !== d.v) : [...a.o, d.v]; }
