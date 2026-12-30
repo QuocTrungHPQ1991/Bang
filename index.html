@@ -50,7 +50,7 @@ h1{font-size:18px;font-weight:600;margin:4px 2px 12px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .mini{flex:none;margin:6px 0 0 10px;padding:8px 12px;font-size:13px;white-space:nowrap;min-height:38px;border-color:#e8924a;color:#ffc490}
-.when{padding:9px 13px 6px}.when button{color:#9a9eab;font-size:12.5px;padding:4px 0}.slide{position:relative;height:36px;margin:0 13px;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}.slide i{position:absolute;top:16px;height:4px;border-radius:2px;background:#2a2d38;left:0;right:0}.slide .fill{background:#e8924a}.slide u{position:absolute;top:15px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#4a4e5c}.slide b{position:absolute;top:6px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fff;border:3px solid #e8924a}.slide b:focus-visible{outline:2px solid #ffc490;outline-offset:2px}
+.when{padding:9px 13px 6px}.when button{color:#9a9eab;font-size:12.5px;padding:4px 0}.slide{position:relative;height:36px;margin:0 13px;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}.slide i{position:absolute;top:16px;height:4px;border-radius:2px;background:#2a2d38;left:0;right:0}.slide .fill{background:#e8924a}.slide u{position:absolute;top:15px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#4a4e5c}.slide b{position:absolute;top:6px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fff;border:3px solid #e8924a}.slide b:focus-visible{outline:2px solid #ffc490;outline-offset:2px}.hours{display:block;width:100%;height:36px;margin:4px 0 0;accent-color:#e8924a;touch-action:pan-y;cursor:pointer}
 select{background:#1b1d27;color:inherit;border:1px solid #323543;border-radius:12px;padding:11px 10px;font:inherit}
 .av{display:inline-block;border-radius:50%;vertical-align:middle;background-repeat:no-repeat;box-shadow:0 0 0 1px #4a4e5c;flex:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .man{table-layout:fixed;font-size:13px}.man th,.man td{padding:9px 2px!important;text-align:center!important}.man th{font-size:11px;vertical-align:bottom}.man b,.man svg{padding:0!important}.man th svg{display:block;height:18px;width:18px;margin:0 auto 3px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.man td.open{padding:8px 14px 12px!important;text-align:left!important;background:#101218}.man tr[data-do]{cursor:pointer}
@@ -69,8 +69,8 @@ const FORGE_RULES = [["ren","Vật liệu sản xuất ở Lò rèn",["Không s�
 const QUEUE = 5;
 const MORE = {forge:"ren", train:"cap", trade:"tram"};          // nhiệm vụ có phần chọn thêm
 const PULL_TEAMS = [1,2,3,4,5];
-const PULL_HOURS = [1,2];
-const PULL_BOTTLES = [0,500,1000,2000,5000];          // AP lấy thêm từ bình khi hết phần miễn phí
+const PULL_HOURS = [1,24];          // ít nhất và nhiều nhất mấy tiếng, chọn bằng thanh trượt
+const PULL_BOTTLES = [0,500,1000,2000,5000,10000,20000,30000];          // AP lấy thêm từ bình khi hết phần miễn phí
 const PULL_LEVELS = [...Array(30).keys()].map(n => n + 26);          // cấp man rợ kéo được: thành và mỏ chỉ tới cấp 25 nên app phân biệt được từ cấp 26
 const KINDS = [["gem","Gem"],["lua","Lúa"],["go","Gỗ"],["da","Đá"],["vang","Vàng"]], KIND = Object.fromEntries(KINDS);
 const DRAW = {speed:"M4 6l7 6-7 6M12 6l7 6-7 6",gem:"M6 4h12l4 6-10 11L2 10zM2 10h20M9 10l3 11 3-11",lua:"M12 21V8M12 8c-3-1-3-4 0-6 3 2 3 5 0 6M12 14c-4 0-5-2-5-5 3 0 5 2 5 5M12 14c4 0 5-2 5-5-3 0-5 2-5 5M12 19c-4 0-5-2-5-5 3 0 5 2 5 5M12 19c4 0 5-2 5-5-3 0-5 2-5 5",go:"M8 6h11c2 0 3 3 3 6s-1 6-3 6H8M8 6c-2 0-4 3-4 6s2 6 4 6 4-3 4-6-2-6-4-6M8 10v4",da:"M3 18l3-9 6-4 6 3 3 10zM6 9l5 3 7-4M11 12l-1 6",vang:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10",
@@ -508,11 +508,11 @@ ${fold("cap", "Cấp pháo đài", capsOf(fort).length ? "Cấp " + capsOf(fort)
 ${p.cach ? pick("Cách đánh", one("pmode", "", 1, "Kéo man rợ", !hunt) + one("pmode", "", 2, "Chuyên đánh", hunt)) : ""}
 ${hunt ? pick("Số đạo đi đánh", PULL_TEAMS.map(n => one("pnum", "", n, n + " đạo", p.danh === n)).join("")) : pick("Đội quân lưu sẵn", PULL_TEAMS.map(n => one("pteam", "", n, "Đội " + n, p.doi.includes(n))).join(""))}
 ${!hunt && p.farm && p.doi.length < PULL_TEAMS.length ? pick(`Các đạo còn lại (${PULL_TEAMS.length - p.doi.length} đạo)`, one("pfarm", "", "", "Ở thành", !p.farm.length) + KINDS.map(([k, name]) => one("pfarm", "", k, "Đào " + name.toLowerCase(), p.farm.includes(k))).join("")) : ""}
-${pick(hunt ? "Thời gian đánh" : "Thời gian kéo", PULL_HOURS.map(n => one("phour", "", n, n + " tiếng", p.gio === n)).join(""))}
+<div class="row"><div class="grow"><div class="two"><span class="b">${hunt ? "Thời gian đánh" : "Thời gian kéo"}</span><span class="b on" id="gio">${p.gio} tiếng</span></div><input class="hours" type="range" min="${PULL_HOURS[0]}" max="${PULL_HOURS[1]}" step="1" value="${p.gio}" data-keo="gio" aria-label="${hunt ? "Thời gian đánh" : "Thời gian kéo"}" aria-valuetext="${p.gio} tiếng"><div class="two s"><span>${PULL_HOURS[0]} tiếng</span><span>${PULL_HOURS[1]} tiếng</span></div>${hunt ? "" : `<div class="s" id="can" style="margin-top:4px">${needs(p)}</div>`}</div></div>
 <div class="row"><div class="grow"><div class="b" style="margin-bottom:8px">Cấp man rợ</div><div style="display:flex;gap:16px">${level("tu", "Từ cấp")}${level("den", "Đến cấp")}</div></div></div>
 ${p.cach ? pick("Điểm hành động", PULL_BOTTLES.map(n => one("pap", "", n, n ? `Thêm ${num(n)}` : "Chỉ miễn phí", p.ap === n)).join("")) : ""}
 <div class="wide"><button class="btn full go" data-do="pull" ${hunt || p.doi.length ? "" : "disabled"}>${hunt || p.doi.length ? `Bắt đầu ${hunt ? "đánh" : "kéo"} ở ${"acc " + esc(a.k)}` : "Chọn ít nhất 1 đội"}</button></div></div>
-<div class="s note">${hunt ? `App gọi quân của acc này về, rồi cho ${p.danh} đạo cùng đánh từng con gần thành nhất, xong con này sang con kế.${p.danh < PULL_TEAMS.length ? " Các đạo còn lại ở thành." : ""}` : p.farm && p.farm[0] === "gem" ? "Xong mỗi chuỗi kéo, app tìm mỏ gem cho các đạo rảnh, mỗi lần nhiều nhất 4 phút, rồi kéo tiếp." : p.farm && p.farm.length ? "Lần đầu app gọi quân của acc này về để biết tướng của đội kéo, cho đội kéo đi trước rồi cử các đạo còn lại đi đào." : "App gọi quân của acc này về rồi mới kéo."} App ở hẳn acc này tới khi xong. ${p.ap ? `Hết giờ, hoặc hết điểm miễn phí và ${num(p.ap)} điểm từ bình thì thôi.` : "Hết giờ hoặc hết điểm hành động miễn phí thì thôi, không dùng bình."} Đạo nào còn dưới một nửa quân thì về.</div>`;
+<div class="s note">${hunt ? `App gọi quân của acc này về, rồi cho ${p.danh} đạo cùng đánh từng con gần thành nhất, xong con này sang con kế.${p.danh < PULL_TEAMS.length ? " Các đạo còn lại ở thành." : ""}` : p.farm && p.farm[0] === "gem" ? "Xong mỗi chuỗi kéo, app tìm mỏ gem cho các đạo rảnh, mỗi lần nhiều nhất 4 phút, rồi kéo tiếp." : p.farm && p.farm.length ? "Lần đầu app gọi quân của acc này về để biết tướng của đội kéo, cho đội kéo đi trước rồi cử các đạo còn lại đi đào." : "App gọi quân của acc này về rồi mới kéo."} ${hunt ? "App ở hẳn acc này tới khi xong." : "Acc khác tới giờ cử quân thì app sang cử trước rồi về kéo tiếp."} ${p.ap ? `Hết giờ, hoặc hết điểm miễn phí và ${num(p.ap)} điểm từ bình thì thôi.` : "Hết giờ hoặc hết điểm hành động miễn phí thì thôi, không dùng bình."} Đạo nào còn dưới một nửa quân thì về.</div>`;
   },
   lenh() {
     const wide = list => `<div class="wide">${list}</div>`;
@@ -532,8 +532,17 @@ function news() {                   // vài dòng nhật ký của acc app đang
   if (!a.l) return "";
   return `<div class="card"><div class="row"><div class="grow"><div class="b">Nhật ký 1 giờ qua</div><div class="s">${D.i ? say(D.i) : who(a)}</div></div><button class="btn" data-do="diary" data-i="${D.a.indexOf(a)}">Xem từng acc</button></div>${a.l.slice(0, 3).map(line).join("") || `<div class="row s">Trong 1 giờ qua app chưa làm gì ở acc này.</div>`}</div>`;
 }
+const needs = p => `Cần chừng ${num(1300 * p.gio * Math.max(1, p.doi.length))} điểm hành động, hết điểm thì dừng sớm.`;          // đo 30/12: một đạo kéo hai tiếng tốn 2.646 điểm
+let sliding = 0;                    // đang kéo thanh số tiếng: chưa vẽ lại trước lúc này
+document.addEventListener("input", e => {
+  if (e.target.dataset.keo !== "gio") return;
+  const p = pullNow();
+  sliding = Date.now() + 1500; p.gio = +e.target.value;
+  $("gio").textContent = p.gio + " tiếng"; e.target.setAttribute("aria-valuetext", p.gio + " tiếng");
+  if ($("can")) $("can").textContent = needs(p);
+});
 function draw() {
-  if (drag) return;                 // đang kéo thanh chọn ngày: vẽ lại sẽ làm tuột tay
+  if (drag || Date.now() < sliding) return;                 // đang kéo thanh chọn ngày: vẽ lại sẽ làm tuột tay
   $("main").innerHTML = `<h1>${tab === "farm" ? "Farm tài nguyên" : tab === "phao" ? "Tập kết + Farm" : tab === "man" ? "Man rợ" : tab === "quan" ? "Đạo quân" : tab === "nhat" ? "Nhật ký" : TITLES.find(t => t[0] === tab)[1]}</h1>` + (lost ? `<div class="card" role="alert"><div class="row"><div class="grow"><div class="b bad">Lệnh chưa tới app</div><div class="s">Đóng bảng, về khung chat riêng với bot, bấm nút Mở bảng ở dưới ô nhắn tin rồi làm lại. Hoặc nhắn thẳng cho bot: tạm dừng</div></div></div></div>` : "") + VIEW[tab]();
   $("tabs").innerHTML = TITLES.filter(t => can || !["farm","phao","man","lenh"].includes(t[0]) && (t[0] !== "phao" || D.y)).map(([k, name]) => `<button data-do="tab" data-v="${k}" class="${k === (["quan","nhat"].includes(tab) ? "tong" : tab) ? "x" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${name}</button>`).join("");
   const list = D.a.filter(a => changes()[a.k]).map(short);
@@ -545,7 +554,7 @@ function draw() {
 }
 const DO = {
   acc: d => { cur = +d.i; }, hour: d => { hour = +d.v; }, view: d => { all = d.i === "-1"; if (!all) cur = +d.i; }, tab: d => { tab = d.v; open = ""; scrollTo(0, 0); }, farm: d => { cur = +d.i; farm(+d.i, d.v); }, move: d => move(+d.i, d.k, +d.v),
-  fight: d => { D.a[d.i].f = D.a[d.i].f ? 0 : 1; }, rule: d => { D.a[cur].r[d.k] = +d.v; }, pull: () => send(pullOrder()), pmode: d => { pullNow().cach = +d.v; }, pnum: d => { pullNow().danh = +d.v; }, pap: d => { pullNow().ap = +d.v; }, unpull: d => send({acc: d.k, stop: 1}), phour: d => { pullNow().gio = +d.v; }, pteam: d => { const p = pullNow(), n = +d.v; p.doi = p.doi.includes(n) ? p.doi.filter(k => k !== n) : [...p.doi, n].sort(); }, pfarm: d => { const p = pullNow(); p.farm = !d.v ? [] : d.v === "gem" ? ["gem"] : p.farm.includes("gem") ? [d.v] : p.farm.includes(d.v) ? p.farm.filter(k => k !== d.v) : [...p.farm, d.v]; }, open: d => { open = open === d.v ? "" : d.v; }, order: d => { if (d.v !== "dung" || word === "dung") send(d.v); else { word = "dung"; ask(); } },
+  fight: d => { D.a[d.i].f = D.a[d.i].f ? 0 : 1; }, rule: d => { D.a[cur].r[d.k] = +d.v; }, pull: () => send(pullOrder()), pmode: d => { pullNow().cach = +d.v; }, pnum: d => { pullNow().danh = +d.v; }, pap: d => { pullNow().ap = +d.v; }, unpull: d => send({acc: d.k, stop: 1}), pteam: d => { const p = pullNow(), n = +d.v; p.doi = p.doi.includes(n) ? p.doi.filter(k => k !== n) : [...p.doi, n].sort(); }, pfarm: d => { const p = pullNow(); p.farm = !d.v ? [] : d.v === "gem" ? ["gem"] : p.farm.includes("gem") ? [d.v] : p.farm.includes(d.v) ? p.farm.filter(k => k !== d.v) : [...p.farm, d.v]; }, open: d => { open = open === d.v ? "" : d.v; }, order: d => { if (d.v !== "dung" || word === "dung") send(d.v); else { word = "dung"; ask(); } },
   speed: d => { const end = D.a.find(a => a.k === d.v).hl.find(h => h[0] === d.k)[1], go = ok => { if (ok) send(`tangtoc:${d.v}:${d.k}`); }, text = `Dùng tăng tốc cho ${CAMPS[d.k][0]}, còn ${span(end - Date.now() / 1000)}? Dùng món huấn luyện trước, hết mới tới món chung. Không tốn gem.`; if (tg.showConfirm) tg.showConfirm(text, go); else go(confirm(text)); },
   back: d => { const go = ok => { if (ok) send(`goive:${d.v}`); }, text = `Gọi hết quân của ${"acc " + d.v} về thành? Đạo đang đào về sớm với phần đã đào được, và quân ở thành tới khi bạn bấm Cho farm lại.`; if (tg.showConfirm) tg.showConfirm(text, go); else go(confirm(text)); },
   diary: d => { cur = +d.i; tab = "nhat"; scrollTo(0, 0); }, hours: d => { set = {...set, hours: +d.v, stop: ""}; }, rep: d => { rep = d.v; }, past: d => { past = d.v === today() ? "" : d.v; }, hunt: d => { hunt = hunt === d.v ? "" : d.v; }, role: d => { fort.vai[d.k] = d.v; }, team: d => { fort.doi[d.k] = +d.v; }, level: d => { const n = +d.v, c = capsOf(fort); fort.caps = !n ? [] : c.includes(n) ? c.filter(k => k !== n) : [...c, n].sort((a, b) => a - b); }, goal: d => { goal = +d.v; },
@@ -555,7 +564,7 @@ document.addEventListener("change", e => {
   const end = e.target.dataset.keo;
   if (end) {                        // khoảng cấp man rợ: kéo đầu này qua đầu kia thì đầu kia theo
     const p = pullNow();
-    p[end] = +e.target.value;
+    p[end] = +e.target.value; sliding = 0;
     if (p.tu > p.den) p[end === "tu" ? "den" : "tu"] = p[end];
     draw();
     return;
