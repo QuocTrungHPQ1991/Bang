@@ -152,6 +152,7 @@ function take(got) {                // nhận số liệu mới nhưng giữ nh�
   if (!dirty || got.a.length !== old.a.length) { D = got; D.a.forEach(fit); was = JSON.parse(JSON.stringify(D.a)); fort = JSON.parse(JSON.stringify(D.y || null)); fortWas = JSON.parse(JSON.stringify(fort)); return; }
   got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e","z","l","u","nd","sd","hl","rb","rw","hv"]) old.a[i][k] = a[k]; });
   for (const k of ["t","r","h","y","m","c","i","sp","rc","fs"]) old[k] = got[k];
+  [...D.a, ...was].forEach(fit);          // lượt kéo vừa bắt đầu hay vừa xong: số đạo để chia đã đổi
 }
 const capsOf = y => y.caps || (y.cap ? [y.cap] : []);          // các cấp pháo đài đã chọn, từ nhỏ đến lớn; rỗng là theo game
 function fortChange() {
@@ -325,6 +326,7 @@ ${line("Cộng", cells(sum), 'class="b"')}</table></div>
 }
 const goods = a => a.j.filter(k => k !== "gem");
 const hauling = a => { const m = (D.m || {})[a.k]; return m && m[0] && m[7] !== 2 ? m[1].length : 0; };          // số đạo đang kéo man rợ của acc
+const hunted = a => { const m = (D.m || {})[a.k]; return m && m[0] && m[7] === 2 ? m[8] : 0; };          // số đạo đang chuyên đánh man rợ: đánh xong acc mới farm
 const allied = a => goods(a).length && !a.o.includes("ally") ? 1 : 0;          // mỗi acc chỉ được một đạo ở mỏ liên minh
 const room = a => QUEUE - hauling(a);
 const spare = a => goods(a).length ? Math.max(0, room(a) - allied(a) - goods(a).reduce((n, k) => n + a.s[k], 0)) : 0;          // số đạo chưa chia, để ở thành
@@ -521,13 +523,13 @@ ${can ? `<button class="btn" style="width:100%;text-align:center" data-do="order
     const n = room(a), busy = hauling(a), free = spare(a), isGem = a.j[0] === "gem", used = isGem ? n : goods(a).length ? n - free : 0;
     const step = (k, v, less, more, name) => `<div class="step"><button data-do="move" data-i="${cur}" data-k="${k}" data-v="-1" aria-label="Bớt đạo ${name}" ${less ? "" : "disabled"}>−</button><span class="b" style="min-width:12px;text-align:center">${v}</span><button data-do="move" data-i="${cur}" data-k="${k}" data-v="1" aria-label="Thêm đạo ${name}" ${more ? "" : "disabled"}>+</button></div>`;
     const rich = k => free || Object.keys(a.s).some(o => o !== k && a.s[o] > 1);
-    return `${seg()}<div class="card"><div class="row"><div class="grow"><div class="b">Còn ${n} đạo để chia</div><div class="s">${busy ? `${busy} đạo đang kéo man rợ, lưu ở đây không làm dừng kéo` : "Acc này không kéo man rợ"}</div></div><span class="b" style="white-space:nowrap">${used}/${n}</span></div>
+    return `${seg()}<div class="card"><div class="row"><div class="grow"><div class="b">${hunted(a) ? "Chia 5 đạo khi đánh xong" : `Còn ${n} đạo để chia`}</div><div class="s">${busy ? `${busy} đạo đang kéo man rợ, lưu ở đây không làm dừng kéo` : hunted(a) ? `${hunted(a)} đạo đang chuyên đánh man rợ, đánh xong mới farm` : "Acc này không kéo man rợ"}</div></div><span class="b" style="white-space:nowrap">${used}/${n}</span></div>
 <button class="row ${isGem ? "lit" : ""}" data-do="gem" data-i="${cur}" role="switch" aria-checked="${isGem}">${icon("gem")}<div class="grow"><div class="b">Gem</div><div class="s">${isGem ? `Cả ${n} đạo đi tìm mỏ gem` : "Bật thì mọi đạo đi tìm gem"}</div></div>${tick()}</button>
 ${KINDS.filter(([k]) => k !== "gem").map(([k, name]) => { const v = a.s[k] || 0; return `<div class="row ${v ? "lit" : ""}">${icon(k)}<div class="grow"><div class="b">${name}</div><div class="s">${v ? v + " đạo" : "Tắt"}</div></div>${step(k, v, v, !goods(a).length || rich(k), name)}</div>`; }).join("")}
 <div class="row ${allied(a) ? "lit" : ""}">${icon("ally")}<div class="grow"><div class="b">Mỏ liên minh</div><div class="s">${goods(a).length ? "Mỗi acc được 1 đạo" : "Cần chọn thêm loại mỏ khác"}</div></div>${step("ally", allied(a), allied(a), goods(a).length && !allied(a) && rich(""), "Mỏ liên minh")}</div>
 ${free ? `<div class="row"><div class="s">${free} đạo chưa chia sẽ ở thành.</div></div>` : ""}</div>
 <div class="s note" role="status">${word || (a.j.length ? "Bấm + khi đã chia hết thì loại nhiều đạo nhất nhường một đạo. Gem chỉ 1 acc." : busy ? "Các đạo còn lại ở thành." : "Acc này đang Nghỉ. Bấm + ở một loại mỏ để farm.")}</div>
-<div class="card"><div class="row b">Cả ${D.a.length} acc</div>${D.a.map((o, i) => `<button class="row" data-do="acc" data-i="${i}"><span class="grow"><span class="b" style="display:block">${who(o)}</span><span class="s">${[hauling(o) ? `Kéo man rợ ${hauling(o)}` : "", o.j[0] === "gem" ? "Gem " + room(o) : "", ...goods(o).map(k => `${KIND[k]} ${o.s[k]}`), allied(o) ? "Mỏ liên minh 1" : "", !o.j.length ? (hauling(o) ? "Ở thành " + room(o) : "Nghỉ") : spare(o) ? "Ở thành " + spare(o) : ""].filter(Boolean).join(", ")}</span></span></button>`).join("")}</div>
+<div class="card"><div class="row b">Cả ${D.a.length} acc</div>${D.a.map((o, i) => `<button class="row" data-do="acc" data-i="${i}"><span class="grow"><span class="b" style="display:block">${who(o)}</span><span class="s">${[hauling(o) ? `Kéo man rợ ${hauling(o)}` : hunted(o) ? `Chuyên đánh man rợ ${hunted(o)}, xong thì` : "", o.j[0] === "gem" ? "Gem " + room(o) : "", ...goods(o).map(k => `${KIND[k]} ${o.s[k]}`), allied(o) ? "Mỏ liên minh 1" : "", !o.j.length ? (hauling(o) ? "Ở thành " + room(o) : "Nghỉ") : spare(o) ? "Ở thành " + spare(o) : ""].filter(Boolean).join(", ")}</span></span></button>`).join("")}</div>
 ${backs(D.a)}
 <div class="card">${D.a.map((a, i) => `<button class="row ${a.f ? "lit" : ""}" data-do="fight" data-i="${i}" role="switch" aria-checked="${!!a.f}">${icon("train")}<div class="grow"><div class="b">${who(a)} đánh man rợ trước</div><div class="s">${a.f ? "Đầy AP thì đánh hết rồi mới farm" : "Chỉ farm, đầy AP cũng bỏ qua"}</div></div>${tick()}</button>`).join("")}</div>
 <div class="card">${fold("dk", "Điều kiện farm", "Mức mỏ, số lính, tầm tìm của từng acc", `<div class="row"><div class="grow">${seg()}</div></div>` + (a.j.length ? (a.j[0] === "gem" ? GEM_RULES : GOODS_RULES).map(r => choose(...r)).join("") : `<div class="row s">Acc này chưa farm loại nào.</div>`))}</div>`;
