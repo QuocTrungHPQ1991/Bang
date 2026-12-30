@@ -70,6 +70,7 @@ const QUEUE = 5;
 const MORE = {forge:"ren", train:"cap", trade:"tram"};          // nhiệm vụ có phần chọn thêm
 const PULL_TEAMS = [1,2,3,4,5];
 const PULL_HOURS = [1,2];
+const PULL_BOTTLES = [0,500,1000,2000,5000];          // AP lấy thêm từ bình khi hết phần miễn phí
 const PULL_LEVELS = [...Array(30).keys()].map(n => n + 26);          // cấp man rợ kéo được: thành và mỏ chỉ tới cấp 25 nên app phân biệt được từ cấp 26
 const KINDS = [["gem","Gem"],["lua","Lúa"],["go","Gỗ"],["da","Đá"],["vang","Vàng"]], KIND = Object.fromEntries(KINDS);
 const DRAW = {speed:"M4 6l7 6-7 6M12 6l7 6-7 6",gem:"M6 4h12l4 6-10 11L2 10zM2 10h20M9 10l3 11 3-11",lua:"M12 21V8M12 8c-3-1-3-4 0-6 3 2 3 5 0 6M12 14c-4 0-5-2-5-5 3 0 5 2 5 5M12 14c4 0 5-2 5-5-3 0-5 2-5 5M12 19c-4 0-5-2-5-5 3 0 5 2 5 5M12 19c4 0 5-2 5-5-3 0-5 2-5 5",go:"M8 6h11c2 0 3 3 3 6s-1 6-3 6H8M8 6c-2 0-4 3-4 6s2 6 4 6 4-3 4-6-2-6-4-6M8 10v4",da:"M3 18l3-9 6-4 6 3 3 10zM6 9l5 3 7-4M11 12l-1 6",vang:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10",
@@ -179,10 +180,14 @@ function at(key, title, say) {      // chọn ngày, giờ, phút, AM hay PM; ng
   const name = x => (date(x) === date(today) ? "Hôm nay, " : "") + `${WEEK[x.getDay()]} ${pair(x.getDate())}/${pair(x.getMonth() + 1)}/${x.getFullYear()}`;
   return `<div class="row" style="display:block"><div class="b">${title}</div><div class="s" style="margin-bottom:8px">${d ? `<b>${spoken(d)}</b>` : say}</div><div style="display:flex;flex-wrap:wrap;gap:8px">${box("d", "ngày", option("", "Tắt", !d) + days.map(x => option(date(x), name(x), d && date(x) === date(d))).join(""))}${d ? box("h", "giờ", [...Array(12).keys()].map(n => option(n, (n || 12) + " giờ", d.getHours() % 12 === n)).join("")) + box("m", "phút", [...Array(60).keys()].map(n => option(n, pair(n) + " phút", n === d.getMinutes())).join("")) + box("a", "AM hay PM", option(0, "AM", d.getHours() < 12) + option(12, "PM", d.getHours() > 11)) : ""}</div></div>`;
 }
-const pulls = {};                   // lựa chọn ở tab Kéo man rợ của từng acc, chưa gửi cho tới khi bấm Bắt đầu kéo
+const pulls = {};                   // lựa chọn ở tab Man rợ của từng acc, chưa gửi cho tới khi bấm Bắt đầu
 function pullNow() {
-  const k = D.a[cur].k, [, doi, gio, tu, den, , farm] = D.m[k];
-  return pulls[k] = pulls[k] || {doi: [...doi], gio, tu, den, ...(farm ? {farm: [...farm]} : {})};
+  const k = D.a[cur].k, [, doi, gio, tu, den, , farm, cach, danh, ap] = D.m[k];
+  return pulls[k] = pulls[k] || {doi: [...doi], gio, tu, den, ...(farm ? {farm: [...farm]} : {}), ...(cach ? {cach, danh, ap} : {})};
+}
+function pullOrder() {              // lệnh gửi cho app; app bản cũ chưa có chế độ chuyên đánh thì gửi như trước
+  const {doi, gio, tu, den, farm, cach, danh, ap} = pullNow(), acc = D.a[cur].k;
+  return cach === 2 ? {acc, danh, gio, tu, den, ap} : {acc, doi, gio, tu, den, ...(farm ? {farm} : {}), ...(ap ? {ap} : {})};
 }
 function wrong() {                  // giờ hẹn sai chỗ nào, rỗng là được; app cũng kiểm lại như vậy
   if (!D.c || !Object.keys(planned()).length) return "";
@@ -493,18 +498,21 @@ ${on ? `<div class="row"><div class="grow"><div class="two"><span class="b">Lư�
 ${fold("cap", "Cấp pháo đài", capsOf(fort).length ? "Cấp " + capsOf(fort).join(", ") : "Theo game", pick(`Chọn một hoặc nhiều cấp<div class="s" style="font-weight:400;margin-top:3px">App tìm từ cấp nhỏ đến cấp lớn, không có thì sang cấp kế.</div>`, [...FORT_LEVELS, 0].map(n => one("level", "", n, n ? "Cấp " + n : "Theo game", n ? capsOf(fort).includes(n) : !capsOf(fort).length)).join("")))}</div>
 <div class="s note">Quân đào xong tự về, app không gọi về. ${KEEP > 1 ? `Mở 2 tập kết cùng lúc, các acc có vai Join vào cả hai. ${on ? "" : `Mỗi acc tập kết mở ${goal} lượt, tổng ${goal * callersOf(fort.vai).length} lượt. `}Mỗi acc giữ 2 đạo ở thành` : "Mỗi lần mở 1 tập kết, mỗi acc giữ 1 đạo ở thành. Muốn mở 2 tập kết cùng lúc thì chọn vai Vừa tập kết vừa Join cho 2 acc"}, các đạo còn lại vẫn farm. Việc trong thành chờ đánh xong mới làm.</div>`;
   },
-  man() {                           // D.m = {acc: [đang kéo, các đội, số tiếng, từ cấp, đến cấp, lúc hết giờ, loại mỏ của các đạo còn lại]}; app bản cũ không gửi
+  man() {                           // D.m = {acc: [đang kéo, các đội, số tiếng, từ cấp, đến cấp, lúc hết giờ, loại mỏ của các đạo còn lại, 1 kéo hay 2 chuyên đánh, số đạo chuyên đánh, AP thêm từ bình]}; app bản cũ không gửi
     if (!D.m) return `<div class="card"><div class="row s">App trên máy là bản cũ, chưa có phần này.</div></div>`;
     const a = D.a[cur], p = pullNow(), now = Date.now() / 1000, going = D.a.find(x => D.m[x.k] && D.m[x.k][0]), busy = going && D.m[going.k];
     const level = (k, name) => `<label class="s">${name} <select data-keo="${k}" aria-label="${name}">${PULL_LEVELS.map(n => `<option value="${n}" ${p[k] === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
-    return `${going ? `<div class="card"><div class="row"><div class="grow"><div class="b">${who(going)} đang kéo man rợ</div><div class="s">Đội ${busy[1].join(", ")} · cấp ${busy[3]} đến ${busy[4]} · ${busy[5] ? busy[5] > now ? `còn ${span(busy[5] - now)}` : "hết giờ, đang gọi quân về" : "giờ tính từ lúc đánh con đầu"}${busy[6] && busy[6].length ? `. Các đạo còn lại đào ${busy[6].map(k => KIND[k].toLowerCase()).join(", ")}` : ""}</div></div></div><div class="wide"><button class="btn full stop" data-do="unpull" data-k="${going.k}">Dừng kéo</button></div></div>` : ""}
+    const hunt = p.cach === 2, chase = busy && busy[7] === 2;
+    return `${going ? `<div class="card"><div class="row"><div class="grow"><div class="b">${who(going)} đang ${chase ? "chuyên đánh" : "kéo"} man rợ</div><div class="s">${chase ? `${busy[8]} đạo` : `Đội ${busy[1].join(", ")}`} · cấp ${busy[3]} đến ${busy[4]} · ${busy[5] ? busy[5] > now ? `còn ${span(busy[5] - now)}` : "hết giờ, đang gọi quân về" : "giờ tính từ lúc đánh con đầu"}${busy[9] ? `, thêm ${num(busy[9])} AP từ bình` : ""}${!chase && busy[6] && busy[6].length ? `. Các đạo còn lại đào ${busy[6].map(k => KIND[k].toLowerCase()).join(", ")}` : ""}</div></div></div><div class="wide"><button class="btn full stop" data-do="unpull" data-k="${going.k}">${chase ? "Dừng đánh" : "Dừng kéo"}</button></div></div>` : ""}
 <div class="card"><div class="row"><div class="grow"><div class="b" style="margin-bottom:8px">Acc</div>${seg()}</div></div>
-${pick("Đội quân lưu sẵn", PULL_TEAMS.map(n => one("pteam", "", n, "Đội " + n, p.doi.includes(n))).join(""))}
-${p.farm && p.doi.length < PULL_TEAMS.length ? pick(`Các đạo còn lại (${PULL_TEAMS.length - p.doi.length} đạo)`, one("pfarm", "", "", "Ở thành", !p.farm.length) + KINDS.filter(([k]) => k !== "gem").map(([k, name]) => one("pfarm", "", k, "Đào " + name.toLowerCase(), p.farm.includes(k))).join("")) : ""}
-${pick("Thời gian kéo", PULL_HOURS.map(n => one("phour", "", n, n + " tiếng", p.gio === n)).join(""))}
+${p.cach ? pick("Cách đánh", one("pmode", "", 1, "Kéo man rợ", !hunt) + one("pmode", "", 2, "Chuyên đánh", hunt)) : ""}
+${hunt ? pick("Số đạo đi đánh", PULL_TEAMS.map(n => one("pnum", "", n, n + " đạo", p.danh === n)).join("")) : pick("Đội quân lưu sẵn", PULL_TEAMS.map(n => one("pteam", "", n, "Đội " + n, p.doi.includes(n))).join(""))}
+${!hunt && p.farm && p.doi.length < PULL_TEAMS.length ? pick(`Các đạo còn lại (${PULL_TEAMS.length - p.doi.length} đạo)`, one("pfarm", "", "", "Ở thành", !p.farm.length) + KINDS.map(([k, name]) => one("pfarm", "", k, "Đào " + name.toLowerCase(), p.farm.includes(k))).join("")) : ""}
+${pick(hunt ? "Thời gian đánh" : "Thời gian kéo", PULL_HOURS.map(n => one("phour", "", n, n + " tiếng", p.gio === n)).join(""))}
 <div class="row"><div class="grow"><div class="b" style="margin-bottom:8px">Cấp man rợ</div><div style="display:flex;gap:16px">${level("tu", "Từ cấp")}${level("den", "Đến cấp")}</div></div></div>
-<div class="wide"><button class="btn full go" data-do="pull" ${p.doi.length ? "" : "disabled"}>${p.doi.length ? `Bắt đầu kéo ở ${"acc " + esc(a.k)}` : "Chọn ít nhất 1 đội"}</button></div></div>
-<div class="s note">${p.farm && p.farm.length ? "Lần đầu app gọi quân của acc này về để biết tướng của đội kéo, cho đội kéo đi trước rồi cử các đạo còn lại đi đào." : "App gọi quân của acc này về rồi mới kéo."} App ở hẳn acc này tới khi xong. Hết giờ hoặc hết điểm hành động miễn phí thì thôi, không dùng bình. Đạo nào còn dưới một nửa quân thì về.</div>`;
+${p.cach ? pick("Điểm hành động", PULL_BOTTLES.map(n => one("pap", "", n, n ? `Thêm ${num(n)}` : "Chỉ miễn phí", p.ap === n)).join("")) : ""}
+<div class="wide"><button class="btn full go" data-do="pull" ${hunt || p.doi.length ? "" : "disabled"}>${hunt || p.doi.length ? `Bắt đầu ${hunt ? "đánh" : "kéo"} ở ${"acc " + esc(a.k)}` : "Chọn ít nhất 1 đội"}</button></div></div>
+<div class="s note">${hunt ? `App gọi quân của acc này về, rồi cho ${p.danh} đạo cùng đánh từng con gần thành nhất, xong con này sang con kế.${p.danh < PULL_TEAMS.length ? " Các đạo còn lại ở thành." : ""}` : p.farm && p.farm[0] === "gem" ? "Xong mỗi chuỗi kéo, app tìm mỏ gem cho các đạo rảnh, mỗi lần nhiều nhất 4 phút, rồi kéo tiếp." : p.farm && p.farm.length ? "Lần đầu app gọi quân của acc này về để biết tướng của đội kéo, cho đội kéo đi trước rồi cử các đạo còn lại đi đào." : "App gọi quân của acc này về rồi mới kéo."} App ở hẳn acc này tới khi xong. ${p.ap ? `Hết giờ, hoặc hết điểm miễn phí và ${num(p.ap)} điểm từ bình thì thôi.` : "Hết giờ hoặc hết điểm hành động miễn phí thì thôi, không dùng bình."} Đạo nào còn dưới một nửa quân thì về.</div>`;
   },
   lenh() {
     const wide = list => `<div class="wide">${list}</div>`;
@@ -526,7 +534,7 @@ function news() {                   // vài dòng nhật ký của acc app đang
 }
 function draw() {
   if (drag) return;                 // đang kéo thanh chọn ngày: vẽ lại sẽ làm tuột tay
-  $("main").innerHTML = `<h1>${tab === "farm" ? "Farm tài nguyên" : tab === "phao" ? "Tập kết + Farm" : tab === "man" ? "Kéo man rợ" : tab === "quan" ? "Đạo quân" : tab === "nhat" ? "Nhật ký" : TITLES.find(t => t[0] === tab)[1]}</h1>` + (lost ? `<div class="card" role="alert"><div class="row"><div class="grow"><div class="b bad">Lệnh chưa tới app</div><div class="s">Đóng bảng, về khung chat riêng với bot, bấm nút Mở bảng ở dưới ô nhắn tin rồi làm lại. Hoặc nhắn thẳng cho bot: tạm dừng</div></div></div></div>` : "") + VIEW[tab]();
+  $("main").innerHTML = `<h1>${tab === "farm" ? "Farm tài nguyên" : tab === "phao" ? "Tập kết + Farm" : tab === "man" ? "Man rợ" : tab === "quan" ? "Đạo quân" : tab === "nhat" ? "Nhật ký" : TITLES.find(t => t[0] === tab)[1]}</h1>` + (lost ? `<div class="card" role="alert"><div class="row"><div class="grow"><div class="b bad">Lệnh chưa tới app</div><div class="s">Đóng bảng, về khung chat riêng với bot, bấm nút Mở bảng ở dưới ô nhắn tin rồi làm lại. Hoặc nhắn thẳng cho bot: tạm dừng</div></div></div></div>` : "") + VIEW[tab]();
   $("tabs").innerHTML = TITLES.filter(t => can || !["farm","phao","man","lenh"].includes(t[0]) && (t[0] !== "phao" || D.y)).map(([k, name]) => `<button data-do="tab" data-v="${k}" class="${k === (["quan","nhat"].includes(tab) ? "tong" : tab) ? "x" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${name}</button>`).join("");
   const list = D.a.filter(a => changes()[a.k]).map(short);
   if (fortChange()) list.push("pháo đài");
@@ -537,7 +545,7 @@ function draw() {
 }
 const DO = {
   acc: d => { cur = +d.i; }, hour: d => { hour = +d.v; }, view: d => { all = d.i === "-1"; if (!all) cur = +d.i; }, tab: d => { tab = d.v; open = ""; scrollTo(0, 0); }, farm: d => { cur = +d.i; farm(+d.i, d.v); }, move: d => move(+d.i, d.k, +d.v),
-  fight: d => { D.a[d.i].f = D.a[d.i].f ? 0 : 1; }, rule: d => { D.a[cur].r[d.k] = +d.v; }, pull: () => send({acc: D.a[cur].k, ...pullNow()}), unpull: d => send({acc: d.k, stop: 1}), phour: d => { pullNow().gio = +d.v; }, pteam: d => { const p = pullNow(), n = +d.v; p.doi = p.doi.includes(n) ? p.doi.filter(k => k !== n) : [...p.doi, n].sort(); }, pfarm: d => { const p = pullNow(); p.farm = !d.v ? [] : p.farm.includes(d.v) ? p.farm.filter(k => k !== d.v) : [...p.farm, d.v]; }, open: d => { open = open === d.v ? "" : d.v; }, order: d => { if (d.v !== "dung" || word === "dung") send(d.v); else { word = "dung"; ask(); } },
+  fight: d => { D.a[d.i].f = D.a[d.i].f ? 0 : 1; }, rule: d => { D.a[cur].r[d.k] = +d.v; }, pull: () => send(pullOrder()), pmode: d => { pullNow().cach = +d.v; }, pnum: d => { pullNow().danh = +d.v; }, pap: d => { pullNow().ap = +d.v; }, unpull: d => send({acc: d.k, stop: 1}), phour: d => { pullNow().gio = +d.v; }, pteam: d => { const p = pullNow(), n = +d.v; p.doi = p.doi.includes(n) ? p.doi.filter(k => k !== n) : [...p.doi, n].sort(); }, pfarm: d => { const p = pullNow(); p.farm = !d.v ? [] : d.v === "gem" ? ["gem"] : p.farm.includes("gem") ? [d.v] : p.farm.includes(d.v) ? p.farm.filter(k => k !== d.v) : [...p.farm, d.v]; }, open: d => { open = open === d.v ? "" : d.v; }, order: d => { if (d.v !== "dung" || word === "dung") send(d.v); else { word = "dung"; ask(); } },
   speed: d => { const end = D.a.find(a => a.k === d.v).hl.find(h => h[0] === d.k)[1], go = ok => { if (ok) send(`tangtoc:${d.v}:${d.k}`); }, text = `Dùng tăng tốc cho ${CAMPS[d.k][0]}, còn ${span(end - Date.now() / 1000)}? Dùng món huấn luyện trước, hết mới tới món chung. Không tốn gem.`; if (tg.showConfirm) tg.showConfirm(text, go); else go(confirm(text)); },
   back: d => { const go = ok => { if (ok) send(`goive:${d.v}`); }, text = `Gọi hết quân của ${"acc " + d.v} về thành? Đạo đang đào về sớm với phần đã đào được, và quân ở thành tới khi bạn bấm Cho farm lại.`; if (tg.showConfirm) tg.showConfirm(text, go); else go(confirm(text)); },
   diary: d => { cur = +d.i; tab = "nhat"; scrollTo(0, 0); }, hours: d => { set = {...set, hours: +d.v, stop: ""}; }, rep: d => { rep = d.v; }, past: d => { past = d.v === today() ? "" : d.v; }, hunt: d => { hunt = hunt === d.v ? "" : d.v; }, role: d => { fort.vai[d.k] = d.v; }, team: d => { fort.doi[d.k] = +d.v; }, level: d => { const n = +d.v, c = capsOf(fort); fort.caps = !n ? [] : c.includes(n) ? c.filter(k => k !== n) : [...c, n].sort((a, b) => a - b); }, goal: d => { goal = +d.v; },
