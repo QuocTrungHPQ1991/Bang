@@ -10,14 +10,14 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-body{background:#0c0d12;color:#f1f2f5;font:15px/1.35 system-ui,-apple-system,Roboto,sans-serif;padding:12px 12px 150px;max-width:560px;margin:auto}
+body{background:#0c0d12;color:#f1f2f5;font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;padding:12px 12px 150px;max-width:560px;margin:auto}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid #ffc490;outline-offset:2px}
-h1{font-size:18px;font-weight:600;margin:4px 2px 12px}
+h1{font-size:22px;font-weight:700;margin:4px 2px 12px}
 .card{background:#14161d;border:1px solid #252833;border-radius:14px;margin-bottom:10px;overflow:hidden}
 .row{display:flex;align-items:center;gap:11px;padding:11px 13px;border-top:1px solid #21242e;width:100%}
 .card>.row:first-child{border-top:0}
-.grow{flex:1;min-width:0}.b{font-weight:600}.s{font-size:12.5px;color:#9a9eab}.on{color:#35d39a}.bad{color:#ff8a7a}.hot{background:#ff3b3030;box-shadow:inset 4px 0 #ff3b30;border-radius:8px}.grid .hot{padding:8px}.hot .bad,.hot .ic{color:#ff6a5e}
+.grow{flex:1;min-width:0}.b{font-weight:600}.s{font-size:14px;color:#c3c7d2}.on{color:#35d39a}.bad{color:#ff8a7a}.hot{background:#ff3b3030;box-shadow:inset 4px 0 #ff3b30;border-radius:8px}.grid .hot{padding:8px}.hot .bad,.hot .ic{color:#ff6a5e}
 .two{display:flex;justify-content:space-between;gap:8px}
 .note{padding:0 6px 12px}
 .ic{width:38px;height:38px;border-radius:9px;background:#1e212b;display:grid;place-items:center;flex:none}
@@ -29,31 +29,31 @@ h1{font-size:18px;font-weight:600;margin:4px 2px 12px}
 .bar{height:5px;border-radius:3px;background:#2a2d38;margin:6px 0 4px;overflow:hidden}.bar i{display:block;height:5px;background:#35d39a}.bar.o i{background:#f0a055}
 .btn{border:1px solid #363a47;background:#1e212b;border-radius:10px;padding:10px 14px;font-weight:600;flex:none}
 .seg,.pick{display:flex;gap:6px;flex-wrap:wrap}.seg{margin-bottom:10px}
-.four button{flex-basis:20%!important;font-size:13.5px}.seg button,.pick button{flex:1 1 28%;min-height:44px;padding:8px 6px;border-radius:10px;background:#1b1e27;border:1px solid #2b2f3b;color:#b4b8c4;text-align:center;overflow:hidden;text-overflow:ellipsis}
+.four button{flex-basis:20%!important;font-size:14.5px}.seg button,.pick button{flex:1 1 28%;min-height:44px;padding:8px 6px;border-radius:10px;background:#1b1e27;border:1px solid #2b2f3b;color:#dcdfe6;text-align:center;overflow:hidden;text-overflow:ellipsis}
 .x{background:#3a2a1c!important;border-color:#e8924a!important;color:#ffc490!important;font-weight:600}
 .pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:216px}
-.pills button{width:62px;min-height:48px;border-radius:10px;background:#1b1e27;border:1px solid #2b2f3b;text-align:center;font-size:13px;color:#9a9eab;line-height:1.3}
-.pills small{display:block;font-size:11.5px;font-weight:400}
+.pills button{width:62px;min-height:48px;border-radius:10px;background:#1b1e27;border:1px solid #2b2f3b;text-align:center;font-size:14px;color:#c3c7d2;line-height:1.3}
+.pills small{display:block;font-size:13px;font-weight:400}
 .step{display:flex;align-items:center;gap:12px}.step button{width:44px;height:44px;border-radius:10px;background:#1e212b;border:1px solid #363a47;text-align:center;font-size:20px}.step button:disabled{opacity:.35}
-.sum{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:12px 0}.sum b{display:block;font-size:18px}.sum div+div{border-left:1px solid #252833}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px 8px;padding:12px 13px 14px}.grid>div{display:flex;gap:9px;align-items:center;font-size:13.5px;min-width:0}.grid .s{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px 13px}.steps div{border-radius:10px;background:#1b1e27;border:1px solid #2b2f3b;text-align:center;padding:9px 4px;font-size:13px;color:#9a9eab}.steps small{display:block;font-size:11.5px;font-weight:400}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:12px 0}.sum b{display:block;font-size:20px}.sum div+div{border-left:1px solid #252833}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px 8px;padding:12px 13px 14px}.grid>div{display:flex;gap:9px;align-items:center;font-size:14.5px;min-width:0}.grid .s{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px 13px}.steps div{border-radius:10px;background:#1b1e27;border:1px solid #2b2f3b;text-align:center;padding:9px 4px;font-size:14px;color:#c3c7d2}.steps small{display:block;font-size:13px;font-weight:400}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#35d39a}
 .foot{position:fixed;left:0;right:0;bottom:0;background:#0c0d12;border-top:1px solid #252833;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
 .foot>*{max-width:536px;margin:auto}
 .save{display:block;width:100%;background:#e8924a;color:#1c1108;border-radius:12px;text-align:center;font-weight:700;padding:13px;font-size:16px;margin-bottom:8px}
-.tabs{display:flex}.tabs button{flex:1 1 auto;text-align:center;padding:9px 0;color:#9a9eab;font-size:12.5px;white-space:nowrap;border-radius:9px}.tabs .x{border:0}
-.res{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:12px 10px;text-align:center}.res svg{width:22px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.res b{display:block;font-size:14.5px}.res .s{font-size:11.5px}
-.tab{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}.tab th,.tab td{padding:9px 5px;text-align:right;border-top:1px solid #21242e;font-weight:400}.tab th{font-size:12.5px;color:#9a9eab}.tab :first-child{text-align:left;padding-left:13px}.tab :last-child{padding-right:13px}.tab td.s{text-align:right}
+.tabs{display:flex}.tabs button{flex:1 1 auto;text-align:center;padding:10px 0;color:#c3c7d2;font-size:min(14px,3.3vw);white-space:nowrap;border-radius:9px}.tabs .x{border:0}
+.res{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:12px 10px;text-align:center}.res svg{width:22px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.res b{display:block;font-size:15.5px}.res .s{font-size:13px}
+.tab{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}.tab th,.tab td{padding:9px 5px;text-align:right;border-top:1px solid #21242e;font-weight:400}.tab th{font-size:14px;color:#c3c7d2}.tab :first-child{text-align:left;padding-left:13px}.tab :last-child{padding-right:13px}.tab td.s{text-align:right}
 .key{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}.plot{position:relative;padding:0 13px}.cols{position:absolute;inset:0 13px;display:grid;grid-template-columns:repeat(24,1fr)}.axis{padding:4px 13px 8px}.btn:disabled{opacity:.35}
 .wide{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 13px}.wide .btn{text-align:center;padding:12px 6px;min-height:46px}.wide .full{grid-column:1/-1}.go{background:#e8924a;border-color:#e8924a;color:#1c1108}.stop{border-color:#7a3b34;color:#ff8a7a}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.mini{flex:none;margin:6px 0 0 10px;padding:8px 12px;font-size:13px;white-space:nowrap;min-height:38px;border-color:#e8924a;color:#ffc490}
-.when{padding:9px 13px 6px}.when button{color:#9a9eab;font-size:12.5px;padding:4px 0}.slide{position:relative;height:36px;margin:0 13px;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}.slide i{position:absolute;top:16px;height:4px;border-radius:2px;background:#2a2d38;left:0;right:0}.slide .fill{background:#e8924a}.slide u{position:absolute;top:15px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#4a4e5c}.slide b{position:absolute;top:6px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fff;border:3px solid #e8924a}.slide b:focus-visible{outline:2px solid #ffc490;outline-offset:2px}.hours{display:block;width:100%;height:36px;margin:4px 0 0;accent-color:#e8924a;touch-action:pan-y;cursor:pointer}
+.mini{flex:none;margin:6px 0 0 10px;padding:8px 12px;font-size:14px;white-space:nowrap;min-height:38px;border-color:#e8924a;color:#ffc490}
+.when{padding:9px 13px 6px}.when button{color:#c3c7d2;font-size:14px;padding:4px 0}.slide{position:relative;height:36px;margin:0 13px;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}.slide i{position:absolute;top:16px;height:4px;border-radius:2px;background:#2a2d38;left:0;right:0}.slide .fill{background:#e8924a}.slide u{position:absolute;top:15px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#4a4e5c}.slide b{position:absolute;top:6px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fff;border:3px solid #e8924a}.slide b:focus-visible{outline:2px solid #ffc490;outline-offset:2px}.hours{display:block;width:100%;height:36px;margin:4px 0 0;accent-color:#e8924a;touch-action:pan-y;cursor:pointer}
 select{background:#1b1d27;color:inherit;border:1px solid #323543;border-radius:12px;padding:11px 10px;font:inherit}
 .av{display:inline-block;border-radius:50%;vertical-align:middle;background-repeat:no-repeat;box-shadow:0 0 0 1px #4a4e5c;flex:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-.man{table-layout:fixed;font-size:13px}.man th,.man td{padding:9px 2px!important;text-align:center!important}.man th{font-size:11px;vertical-align:bottom}.man b,.man svg{padding:0!important}.man th svg{display:block;height:18px;width:18px;margin:0 auto 3px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.man td.open{padding:8px 14px 12px!important;text-align:left!important;background:#101218}.man tr[data-do]{cursor:pointer}.nine{font-size:12px}.nine th{font-size:10px;line-height:1.25}.nine th,.nine td{padding-left:0!important;padding-right:0!important}.nine tr>:last-child{padding-right:3px!important}
+.man{table-layout:fixed;font-size:min(15px,3.7vw);font-weight:500}.man th,.man td{padding:9px 2px!important;text-align:center!important}.man th{font-size:min(12.5px,3.05vw);vertical-align:bottom}.man b,.man svg{padding:0!important}.man th svg{display:block;height:18px;width:18px;margin:0 auto 3px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.man td.open{padding:8px 14px 12px!important;text-align:left!important;background:#101218}.man tr[data-do]{cursor:pointer}.five{font-size:16px}.five th{font-size:13.5px}.five th svg{height:22px;width:22px}.five td{padding-top:12px!important;padding-bottom:12px!important}.five .b td{font-weight:700}.five td.open{font-size:15px;font-weight:400}
 .tip{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:#f1f2f5;color:#14161d;border-radius:10px;padding:9px 16px;font-weight:600;z-index:9}
 </style>
 <main id="main"></main>
@@ -306,18 +306,20 @@ ${sum ? `<div class="card"><table class="tab man">${head("Ngày")}${list.map(k =
 }
 function hunts() {                  // mục Đánh man rợ trong Báo cáo: mỗi acc một dòng, chạm vào dòng để xem chi tiết
   const list = D.a.filter(a => a.nd), kinds = Object.keys(PACK), of = a => (known(record(a)) || [0, [0, 0, 0, 0, 0, 0, {}]])[1], none = d => !d[0] && !d[3] && !d[4];
-  const cells = d => [num(d[0]), ...kinds.map(k => big((d[6][k] || 0) * PACK[k])), speed(Object.keys(SPEED).reduce((n, k) => n + (d[6][k] || 0) * SPEED[k][1], 0)), num(MATS.reduce((n, k) => n + (d[6][k] || 0), 0)), big(d[6].tinhthe || 0)];
+  const goods = d => kinds.map(k => big((d[6][k] || 0) * PACK[k])), cells = d => [num(d[0]), speed(Object.keys(SPEED).reduce((n, k) => n + (d[6][k] || 0) * SPEED[k][1], 0)), num(MATS.reduce((n, k) => n + (d[6][k] || 0), 0)), big(d[6].tinhthe || 0)];
   const sum = list.map(of).reduce((x, y) => [x[0] + y[0], 0, 0, 0, 0, 0, Object.entries(y[6]).reduce((o, [k, n]) => ({...o, [k]: (o[k] || 0) + n}), x[6])], [0, 0, 0, 0, 0, 0, {}]);
   const more = d => {
     const add = (keys, name, n) => Object.entries(keys.filter(k => d[6][k]).reduce((o, k) => ({...o, [name(k)]: (o[name(k)] || 0) + n(k)}), {})), rest = add(Object.keys(d[6]).filter(k => !PACK[k] && !SPEED[k] && k !== "gem").sort((x, y) => (y in LOOT) - (x in LOOT) || MATS.includes(x) - MATS.includes(y) || d[6][y] - d[6][x]), k => LOOT[k] || "Món chưa nhận ra", k => d[6][k]), pair = (name, text) => `<div class="two" style="padding:3px 0"><span class="s">${name}</span><span>${text}</span></div>`;
     return none(d) ? `<div class="s">${many() ? "Những ngày này không" : called(past) + (past ? " không" : " chưa")} đánh đợt nào.</div>` : pair("Số đợt", num(d[3])) + pair("Điểm hành động", num(d[1])) + pair("Thời gian đánh", d[2] ? span(d[2]) : "0") + pair("Đọc thư gần nhất", d[4] ? many() ? day(d[4]) : clock(d[4]) : "chưa đọc") + (d[6].gem ? pair("Gem (số gói)", num(d[6].gem)) : "")
       + add(Object.keys(SPEED), k => "Tăng tốc: " + SPEED[k][0].toLowerCase(), k => d[6][k] * SPEED[k][1]).map(([name, n]) => pair(name, span(n * 60))).join("") + rest.map(([name, n]) => pair(name, num(n))).join("") + (d[5] ? `<div class="s bad" style="padding-top:4px">${d[5]} ô trong thư chưa đọc được số nên chưa cộng</div>` : "");
   };
-  const head = [["campaign", "Man rợ", "#ffc490"], ...kinds.map(k => [k, KIND[k], COLOR[k]]), ["speed", "Tăng tốc", "#7cc7ff"], ["mats", "Vật liệu", "#d9a7ff"], ["crystal", "Pha lê", "#5f9dff"]];
-  return `<div class="card"><table class="tab man nine"><tr><th><span class="s">Acc</span></th>${head.map(([k, name, c]) => `<th><svg viewBox="0 0 24 24" stroke="${c}" aria-hidden="true"><path d="${DRAW[k]}"/></svg>${name}</th>`).join("")}</tr>
-${list.map(a => `<tr data-do="hunt" data-v="${a.k}" role="button" aria-expanded="${hunt === a.k}"><td>${who(a, 30)}</td>${cells(of(a)).map(t => `<td>${none(of(a)) ? "–" : t}</td>`).join("")}</tr>${hunt === a.k ? `<tr><td colspan="9" class="open">${more(of(a))}</td></tr>` : ""}`).join("")}
-<tr class="b"><td>Cộng</td>${cells(sum).map(t => `<td><b>${t}</b></td>`).join("")}</tr></table></div>
-<div class="s note">Chạm vào một dòng để xem từng loại tăng tốc, từng loại vật liệu và món khác. Vật liệu là tổng số gỗ mun, quặng sắt, da và xương thú, cả loại thường và loại xanh. Số liệu lấy từ báo cáo trong thư, xếp theo ngày đọc thư. 6g20 là 6 giờ 20 phút.</div>`;
+  const head = [["campaign", "Man rợ", "#ffc490"], ["speed", "Tăng tốc", "#7cc7ff"], ["mats", "Vật liệu", "#d9a7ff"], ["crystal", "Pha lê", "#5f9dff"]];
+  const top = list => `<table class="tab man five"><tr><th>Acc</th>${list.map(([k, name, c]) => `<th><svg viewBox="0 0 24 24" stroke="${c}" aria-hidden="true"><path d="${DRAW[k]}"/></svg>${name}</th>`).join("")}</tr>`, line = (first, list, extra = "") => `<tr ${extra}><td>${first}</td>${list.map(t => `<td>${t}</td>`).join("")}</tr>`, dash = (d, list) => none(d) ? list.map(() => "–") : list;
+  return `<div class="card">${top(head)}
+${list.map(a => `<tr data-do="hunt" data-v="${a.k}" role="button" aria-expanded="${hunt === a.k}"><td>${who(a, 30)}</td>${dash(of(a), cells(of(a))).map(t => `<td>${t}</td>`).join("")}</tr>${hunt === a.k ? `<tr><td colspan="5" class="open">${more(of(a))}</td></tr>` : ""}`).join("")}
+${line("Cộng", cells(sum), 'class="b"')}</table></div>
+<div class="card">${top(kinds.map(k => [k, KIND[k], COLOR[k]]))}${list.map(a => line(who(a, 30), dash(of(a), goods(of(a))))).join("")}${line("Cộng", goods(sum), 'class="b"')}</table></div>
+<div class="s note">Chạm vào một dòng ở bảng trên để xem từng loại tăng tốc, từng loại vật liệu và món khác. Vật liệu là tổng số gỗ mun, quặng sắt, da và xương thú, cả loại thường và loại xanh. Số liệu lấy từ báo cáo trong thư, xếp theo ngày đọc thư. 6g20 là 6 giờ 20 phút.</div>`;
 }
 const goods = a => a.j.filter(k => k !== "gem");
 const even = kinds => Object.fromEntries(kinds.map((k, i) => [k, [...Array(QUEUE).keys()].filter(n => n % kinds.length === i).length]));
@@ -370,7 +372,7 @@ function send(order) {
 }
 
 // ---- vẽ
-const fold = (key, title, say, body) => `<button class="row" data-do="open" data-v="${key}" aria-expanded="${open === key}"><span class="grow"><span class="b" style="display:block">${title}</span><span class="s">${say}</span></span><span style="color:#9a9eab;font-size:20px">${open === key ? "⌄" : "›"}</span></button>${open === key ? body : ""}`;
+const fold = (key, title, say, body) => `<button class="row" data-do="open" data-v="${key}" aria-expanded="${open === key}"><span class="grow"><span class="b" style="display:block">${title}</span><span class="s">${say}</span></span><span style="color:#c3c7d2;font-size:20px">${open === key ? "⌄" : "›"}</span></button>${open === key ? body : ""}`;
 const order = (v, text, more = "") => `<button class="btn ${more}" data-do="order" data-v="${v}">${text}</button>`;
 const short = a => face(a, 24) || "Acc " + esc(a.k);
 const seg = () => `<div class="seg">${D.a.map((a, i) => `<button data-do="acc" data-i="${i}" class="${i === cur ? "x" : ""}" aria-pressed="${i === cur}">${who(a)}</button>`).join("")}</div>`;
@@ -481,7 +483,7 @@ ${D.a.map((a, i) => goods(a).length > 1 ? `<div class="card"><div class="row b">
     const a = D.a[cur], now = Object.fromEntries(a.t.map(t => [t[0], t]));
     return seg() + camps(a) + `<div class="card">${TASKS.map(([k, name]) => {
       const on = !a.o.includes(k), t = now[k], bad = (a.e || []).find(e => e[0] === k), say = t && t[1] !== "off" ? `${bad && t[4] ? "" : MARK[t[1]][0] + (bad ? ": " : "")}${bad ? bad[1] + ". " + bad[2] : seen(t) ? ": " + seen(t) : ""}` : t && t[2] !== "đang tắt" ? t[2] || "" : "", rule = MORE[k] && FORGE_RULES.find(r => r[0] === MORE[k]);
-      return `<div class="row ${on ? "lit" : ""} ${on && t && t[4] ? "hot" : ""}" style="gap:4px"><button data-do="task" data-v="${k}" role="switch" aria-checked="${on}" style="display:flex;align-items:center;gap:11px;flex:1;min-width:0">${icon(k)}<div class="grow"><div class="b">${name}</div><div class="s"><span class="${on ? "on" : ""}">${on ? "Đang bật" : "Đang tắt"}</span>${say && on ? ` · <span class="${MARK[t[1]][1]}">${t && soon(t) ? `<b>${esc(say)}</b>` : esc(say)}</span>` : ""}</div></div>${tick()}</button>${rule ? `<button data-do="open" data-v="${k}" aria-label="Chọn thêm cho ${name}" aria-expanded="${open === k}" style="width:34px;height:44px;text-align:center;color:#9a9eab;font-size:20px">${open === k ? "⌄" : "›"}</button>` : `<span style="width:34px"></span>`}</div>${rule && open === k ? choose(...rule) : ""}`;
+      return `<div class="row ${on ? "lit" : ""} ${on && t && t[4] ? "hot" : ""}" style="gap:4px"><button data-do="task" data-v="${k}" role="switch" aria-checked="${on}" style="display:flex;align-items:center;gap:11px;flex:1;min-width:0">${icon(k)}<div class="grow"><div class="b">${name}</div><div class="s"><span class="${on ? "on" : ""}">${on ? "Đang bật" : "Đang tắt"}</span>${say && on ? ` · <span class="${MARK[t[1]][1]}">${t && soon(t) ? `<b>${esc(say)}</b>` : esc(say)}</span>` : ""}</div></div>${tick()}</button>${rule ? `<button data-do="open" data-v="${k}" aria-label="Chọn thêm cho ${name}" aria-expanded="${open === k}" style="width:34px;height:44px;text-align:center;color:#c3c7d2;font-size:20px">${open === k ? "⌄" : "›"}</button>` : `<span style="width:34px"></span>`}</div>${rule && open === k ? choose(...rule) : ""}`;
     }).join("")}${silver(a)}</div>`;
   },
   phao() {
