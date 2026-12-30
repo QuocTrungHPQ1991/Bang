@@ -181,8 +181,8 @@ function at(key, title, say) {      // chọn ngày, giờ, phút, AM hay PM; ng
 }
 const pulls = {};                   // lựa chọn ở tab Kéo man rợ của từng acc, chưa gửi cho tới khi bấm Bắt đầu kéo
 function pullNow() {
-  const k = D.a[cur].k, [, doi, gio, tu, den] = D.m[k];
-  return pulls[k] = pulls[k] || {doi: [...doi], gio, tu, den};
+  const k = D.a[cur].k, [, doi, gio, tu, den, , farm] = D.m[k];
+  return pulls[k] = pulls[k] || {doi: [...doi], gio, tu, den, ...(farm ? {farm: [...farm]} : {})};
 }
 function wrong() {                  // giờ hẹn sai chỗ nào, rỗng là được; app cũng kiểm lại như vậy
   if (!D.c || !Object.keys(planned()).length) return "";
@@ -493,17 +493,18 @@ ${on ? `<div class="row"><div class="grow"><div class="two"><span class="b">Lư�
 ${fold("cap", "Cấp pháo đài", capsOf(fort).length ? "Cấp " + capsOf(fort).join(", ") : "Theo game", pick(`Chọn một hoặc nhiều cấp<div class="s" style="font-weight:400;margin-top:3px">App tìm từ cấp nhỏ đến cấp lớn, không có thì sang cấp kế.</div>`, [...FORT_LEVELS, 0].map(n => one("level", "", n, n ? "Cấp " + n : "Theo game", n ? capsOf(fort).includes(n) : !capsOf(fort).length)).join("")))}</div>
 <div class="s note">Quân đào xong tự về, app không gọi về. ${KEEP > 1 ? `Mở 2 tập kết cùng lúc, các acc có vai Join vào cả hai. ${on ? "" : `Mỗi acc tập kết mở ${goal} lượt, tổng ${goal * callersOf(fort.vai).length} lượt. `}Mỗi acc giữ 2 đạo ở thành` : "Mỗi lần mở 1 tập kết, mỗi acc giữ 1 đạo ở thành. Muốn mở 2 tập kết cùng lúc thì chọn vai Vừa tập kết vừa Join cho 2 acc"}, các đạo còn lại vẫn farm. Việc trong thành chờ đánh xong mới làm.</div>`;
   },
-  man() {                           // D.m = {acc: [đang kéo, các đội, số tiếng, từ cấp, đến cấp, lúc hết giờ]}; app bản cũ không gửi
+  man() {                           // D.m = {acc: [đang kéo, các đội, số tiếng, từ cấp, đến cấp, lúc hết giờ, loại mỏ của các đạo còn lại]}; app bản cũ không gửi
     if (!D.m) return `<div class="card"><div class="row s">App trên máy là bản cũ, chưa có phần này.</div></div>`;
     const a = D.a[cur], p = pullNow(), now = Date.now() / 1000, going = D.a.find(x => D.m[x.k] && D.m[x.k][0]), busy = going && D.m[going.k];
     const level = (k, name) => `<label class="s">${name} <select data-keo="${k}" aria-label="${name}">${PULL_LEVELS.map(n => `<option value="${n}" ${p[k] === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
-    return `${going ? `<div class="card"><div class="row"><div class="grow"><div class="b">${who(going)} đang kéo man rợ</div><div class="s">Đội ${busy[1].join(", ")} · cấp ${busy[3]} đến ${busy[4]} · ${busy[5] ? busy[5] > now ? `còn ${span(busy[5] - now)}` : "hết giờ, đang gọi quân về" : "giờ tính từ lúc đánh con đầu"}</div></div></div><div class="wide"><button class="btn full stop" data-do="unpull" data-k="${going.k}">Dừng kéo</button></div></div>` : ""}
+    return `${going ? `<div class="card"><div class="row"><div class="grow"><div class="b">${who(going)} đang kéo man rợ</div><div class="s">Đội ${busy[1].join(", ")} · cấp ${busy[3]} đến ${busy[4]} · ${busy[5] ? busy[5] > now ? `còn ${span(busy[5] - now)}` : "hết giờ, đang gọi quân về" : "giờ tính từ lúc đánh con đầu"}${busy[6] && busy[6].length ? `. Các đạo còn lại đào ${busy[6].map(k => KIND[k].toLowerCase()).join(", ")}` : ""}</div></div></div><div class="wide"><button class="btn full stop" data-do="unpull" data-k="${going.k}">Dừng kéo</button></div></div>` : ""}
 <div class="card"><div class="row"><div class="grow"><div class="b" style="margin-bottom:8px">Acc</div>${seg()}</div></div>
 ${pick("Đội quân lưu sẵn", PULL_TEAMS.map(n => one("pteam", "", n, "Đội " + n, p.doi.includes(n))).join(""))}
+${p.farm && p.doi.length < PULL_TEAMS.length ? pick(`Các đạo còn lại (${PULL_TEAMS.length - p.doi.length} đạo)`, one("pfarm", "", "", "Ở thành", !p.farm.length) + KINDS.filter(([k]) => k !== "gem").map(([k, name]) => one("pfarm", "", k, "Đào " + name.toLowerCase(), p.farm.includes(k))).join("")) : ""}
 ${pick("Thời gian kéo", PULL_HOURS.map(n => one("phour", "", n, n + " tiếng", p.gio === n)).join(""))}
 <div class="row"><div class="grow"><div class="b" style="margin-bottom:8px">Cấp man rợ</div><div style="display:flex;gap:16px">${level("tu", "Từ cấp")}${level("den", "Đến cấp")}</div></div></div>
 <div class="wide"><button class="btn full go" data-do="pull" ${p.doi.length ? "" : "disabled"}>${p.doi.length ? `Bắt đầu kéo ở ${"acc " + esc(a.k)}` : "Chọn ít nhất 1 đội"}</button></div></div>
-<div class="s note">App gọi quân của acc này về rồi mới kéo, và ở hẳn acc này tới khi xong. Hết giờ hoặc hết điểm hành động miễn phí thì thôi, không dùng bình. Đạo nào còn dưới một nửa quân thì về.</div>`;
+<div class="s note">${p.farm && p.farm.length ? "Lần đầu app gọi quân của acc này về để biết tướng của đội kéo, cho đội kéo đi trước rồi cử các đạo còn lại đi đào." : "App gọi quân của acc này về rồi mới kéo."} App ở hẳn acc này tới khi xong. Hết giờ hoặc hết điểm hành động miễn phí thì thôi, không dùng bình. Đạo nào còn dưới một nửa quân thì về.</div>`;
   },
   lenh() {
     const wide = list => `<div class="wide">${list}</div>`;
@@ -536,7 +537,7 @@ function draw() {
 }
 const DO = {
   acc: d => { cur = +d.i; }, hour: d => { hour = +d.v; }, view: d => { all = d.i === "-1"; if (!all) cur = +d.i; }, tab: d => { tab = d.v; open = ""; scrollTo(0, 0); }, farm: d => { cur = +d.i; farm(+d.i, d.v); }, move: d => move(+d.i, d.k, +d.v),
-  fight: d => { D.a[d.i].f = D.a[d.i].f ? 0 : 1; }, rule: d => { D.a[cur].r[d.k] = +d.v; }, pull: () => send({acc: D.a[cur].k, ...pullNow()}), unpull: d => send({acc: d.k, stop: 1}), phour: d => { pullNow().gio = +d.v; }, pteam: d => { const p = pullNow(), n = +d.v; p.doi = p.doi.includes(n) ? p.doi.filter(k => k !== n) : [...p.doi, n].sort(); }, open: d => { open = open === d.v ? "" : d.v; }, order: d => { if (d.v !== "dung" || word === "dung") send(d.v); else { word = "dung"; ask(); } },
+  fight: d => { D.a[d.i].f = D.a[d.i].f ? 0 : 1; }, rule: d => { D.a[cur].r[d.k] = +d.v; }, pull: () => send({acc: D.a[cur].k, ...pullNow()}), unpull: d => send({acc: d.k, stop: 1}), phour: d => { pullNow().gio = +d.v; }, pteam: d => { const p = pullNow(), n = +d.v; p.doi = p.doi.includes(n) ? p.doi.filter(k => k !== n) : [...p.doi, n].sort(); }, pfarm: d => { const p = pullNow(); p.farm = !d.v ? [] : p.farm.includes(d.v) ? p.farm.filter(k => k !== d.v) : [...p.farm, d.v]; }, open: d => { open = open === d.v ? "" : d.v; }, order: d => { if (d.v !== "dung" || word === "dung") send(d.v); else { word = "dung"; ask(); } },
   speed: d => { const end = D.a.find(a => a.k === d.v).hl.find(h => h[0] === d.k)[1], go = ok => { if (ok) send(`tangtoc:${d.v}:${d.k}`); }, text = `Dùng tăng tốc cho ${CAMPS[d.k][0]}, còn ${span(end - Date.now() / 1000)}? Dùng món huấn luyện trước, hết mới tới món chung. Không tốn gem.`; if (tg.showConfirm) tg.showConfirm(text, go); else go(confirm(text)); },
   back: d => { const go = ok => { if (ok) send(`goive:${d.v}`); }, text = `Gọi hết quân của ${"acc " + d.v} về thành? Đạo đang đào về sớm với phần đã đào được, và quân ở thành tới khi bạn bấm Cho farm lại.`; if (tg.showConfirm) tg.showConfirm(text, go); else go(confirm(text)); },
   diary: d => { cur = +d.i; tab = "nhat"; scrollTo(0, 0); }, hours: d => { set = {...set, hours: +d.v, stop: ""}; }, rep: d => { rep = d.v; }, past: d => { past = d.v === today() ? "" : d.v; }, hunt: d => { hunt = hunt === d.v ? "" : d.v; }, role: d => { fort.vai[d.k] = d.v; }, team: d => { fort.doi[d.k] = +d.v; }, level: d => { const n = +d.v, c = capsOf(fort); fort.caps = !n ? [] : c.includes(n) ? c.filter(k => k !== n) : [...c, n].sort((a, b) => a - b); }, goal: d => { goal = +d.v; },
