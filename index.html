@@ -701,8 +701,8 @@ ${fold("khac", "Khác", "Chỉ đánh man rợ, dừng hẳn app", wide(order("m
 const game = () => {                // D.gm: on, off, opening; app bản cũ không gửi thì không hiện
   const title = {on:"Game đang mở", off:"Game đang tắt", opening:"Đang mở game"}[D.gm], live = D.r === "run", quiet = Date.now() / 1000 - D.t > 900;
   if (!title) return "";
-  const text = live ? D.gm === "on" ? "" : "App tự mở lại game rồi farm tiếp." : `${D.gm === "on" ? "Muốn" : "Mở xong app chưa tự farm, muốn"} farm thì bấm ${D.r === "stop" ? "Chạy" : "Chạy tiếp"}.`;
-  return `<div class="row"><div class="grow"><div class="b">${title}</div><div class="s">${text} Xem lúc ${ampm(D.t)}.${quiet && D.gm !== "on" ? ` <span class="bad">App chưa gửi số mới, nếu app đã tắt thì phải bật app trước.</span>` : ""}</div></div>${D.gm === "off" && !live && can ? order("mogame", "Mở game") : ""}</div>`;
+  const text = live ? D.gm === "on" ? "" : "App tự mở lại game rồi farm tiếp." : D.gm === "off" && D.r !== "stop" ? "Bấm Chạy tiếp thì app mở game rồi farm." : `${D.gm === "on" ? "Muốn" : "Mở xong app chưa tự farm, muốn"} farm thì bấm ${D.r === "stop" ? "Chạy" : "Chạy tiếp"}.`;
+  return `<div class="row"><div class="grow"><div class="b">${title}</div><div class="s">${text} Xem lúc ${ampm(D.t)}.${quiet && D.gm !== "on" ? ` <span class="bad">App chưa gửi số mới, nếu app đã tắt thì phải bật app trước.</span>` : ""}</div></div>${D.gm === "off" && D.r === "stop" && can ? order("mogame", "Mở game") : ""}</div>`;
 };
 const faults = a => (a.e || []).length ? `<div class="card"><div class="row b">Lý do lỗi, ${who(a)}</div>${a.e.map(([k, why, again]) => `<div class="row ${(a.t.find(t => t[0] === k) || [])[4] ? "hot" : ""}">${icon(k)}<div class="grow"><div class="b">${TASKS.find(t => t[0] === k)[1]}</div><div class="s bad">${esc(why)}</div><div class="s">${esc(again)}</div></div></div>`).join("")}</div>` : "";
 const line = ([at, text, bad]) => `<div class="row" style="align-items:flex-start"><span class="s" style="min-width:42px">${esc(at)}</span><div class="grow ${bad ? "bad" : ""}">${say(text)}</div></div>`;
