@@ -158,7 +158,7 @@ function take(got) {                // nhận số liệu mới nhưng giữ nh�
   takeLanes(got, dirty && got.a.length === old.a.length);
   if (!dirty || got.a.length !== old.a.length) { D = got; D.a.forEach(fit); was = JSON.parse(JSON.stringify(D.a)); fort = JSON.parse(JSON.stringify(D.y || null)); fortWas = JSON.parse(JSON.stringify(fort)); return; }
   got.a.forEach((a, i) => { for (const k of ["t","q","p","g","w","b","c","d","x","e","z","l","u","nd","sd","hl","rb","rw","dq","hv"]) old.a[i][k] = a[k]; });
-  for (const k of ["t","r","h","y","m","c","i","sp","rc","gs","fs","ld"]) old[k] = got[k];
+  for (const k of ["t","r","h","y","m","c","i","sp","rc","gs","fs","ld","gm"]) old[k] = got[k];
   [...D.a, ...was].forEach(fit);          // lượt kéo vừa bắt đầu hay vừa xong: số đạo để chia đã đổi
 }
 const capsOf = y => y.caps || (y.cap ? [y.cap] : []);          // các cấp pháo đài đã chọn, từ nhỏ đến lớn; rỗng là theo game
@@ -612,7 +612,7 @@ ${kinds.some(k => list.some(a => got(a, k))) ? chart(list, kinds, now) + `<div c
     const ALL = ["lua","go","da","vang","gem"], have = (a, k) => k === "gem" ? a.g[0] : a.c ? a.c[["lua","go","da","vang"].indexOf(k)] : null, gain = (a, k) => k === "gem" ? a.g[1] || 0 : (a.d || {})[k] || 0;
     const sum = (f, k) => { const v = D.a.map(a => f(a, k)).filter(x => x != null); return v.length ? v.reduce((x, y) => x + y, 0) : null; };
     const gem = D.a.find(a => a.j[0] === "gem") || D.a.reduce((x, y) => y.g[1] > x.g[1] ? y : x), a = D.a[cur];
-    return `<div class="card"><div class="row"><div class="grow"><div class="b"><span class="dot" style="${D.r === "run" ? "" : "background:#f0a055"}"></span>${text}</div><div class="s">${D.h ? `App đang ở ${say("acc " + D.h)} · ` : ""}Số liệu lúc ${clock(D.t)}${stale ? `<span class="bad"> · app chưa gửi số mới</span>` : ""}</div></div>${can ? `<button class="btn" data-do="order" data-v="${order}">${label}</button>` : ""}</div>${timer(now)}
+    return `<div class="card"><div class="row"><div class="grow"><div class="b"><span class="dot" style="${D.r === "run" ? "" : "background:#f0a055"}"></span>${text}</div><div class="s">${D.h ? `App đang ở ${say("acc " + D.h)} · ` : ""}Số liệu lúc ${clock(D.t)}${stale ? `<span class="bad"> · app chưa gửi số mới</span>` : ""}</div></div>${can ? `<button class="btn" data-do="order" data-v="${order}">${label}</button>` : ""}</div>${D.gm === "on" ? "" : game()}${timer(now)}
 <button class="row" data-do="tab" data-v="quan"><span class="grow s">${out.length} đạo ngoài mỏ${next ? ` · xong sớm nhất sau ${span(next - now)}` : ""}</span><span class="s">Từng đạo ›</span></button>${D.y ? `<div class="row"><div class="grow"><div class="b">Tập kết + Farm</div><div class="s ${D.y.on ? "on" : ""}">${say(D.y.say)}</div></div>${can ? `<button class="btn" data-do="tab" data-v="phao">${D.y.on ? "Xem" : "Chọn"}</button>` : ""}</div>` : ""}</div>${note ? `<div class="s note bad" role="status">${esc(note)}</div>` : ""}
 ${news()}
 ${D.a.some(a => a.c) ? `<div class="card"><div class="row"><div class="grow b">Tài nguyên ${D.a.length} acc</div><span class="s">số xanh là hôm nay</span></div><div class="res">${ALL.map(k => `<div><svg viewBox="0 0 24 24" stroke="${COLOR[k]}" aria-hidden="true"><path d="${DRAW[k]}"/></svg><b style="color:${COLOR[k]}">${big(sum(have, k))}</b><span class="s on">+${big(sum(gain, k))}</span></div>`).join("")}</div></div>` : `<div class="card"><div class="sum"><div><b>${num(gem.g[0])}</b><span class="s">Gem</span></div><div><b class="on">+${num(D.a.reduce((n, a) => n + (a.g[1] || 0), 0))}</b><span class="s">Gem hôm nay</span></div><div><b>${D.a.filter(a => goods(a).length).length}</b><span class="s">Acc farm mỏ</span></div></div></div>`}
@@ -690,13 +690,19 @@ ${p.cach ? `<div class="row"><div class="grow"><div class="two"><span class="b">
   },
   lenh() {
     const wide = list => `<div class="wide">${list}</div>`;
-    return `<div class="card"><div class="row"><div class="grow b">App</div><span class="s">${{run:"Đang chạy", held:"Đang tạm dừng", wait:"Đang chờ", stop:"Đang dừng"}[D.r]}</span></div>${wide(D.r === "run" ? order("tamdung", "Tạm dừng", "full") : order("chay", D.r === "stop" ? "Chạy" : "Chạy tiếp", "full go"))}${timer(Date.now() / 1000)}</div>
+    return `<div class="card"><div class="row"><div class="grow b">App</div><span class="s">${{run:"Đang chạy", held:"Đang tạm dừng", wait:"Đang chờ", stop:"Đang dừng"}[D.r]}</span></div>${wide(D.r === "run" ? order("tamdung", "Tạm dừng", "full") : order("chay", D.r === "stop" ? "Chạy" : "Chạy tiếp", "full go"))}${game()}${timer(Date.now() / 1000)}</div>
 <div class="card">${fold("bc", "Báo cáo", "Ảnh báo cáo, sản lượng, link GitHub", wide(order("baocao", "Ảnh báo cáo") + order("sanluong", "Sản lượng") + order("link", "Link GitHub", "full")))}
 ${fold("kt", "Kiểm tra ngay", "Thư, ảnh màn hình, điểm hành vi, mỏ dự trù", wide(order("demthu", "Đếm thư") + order("manhinh", "Ảnh màn hình") + order("dutru", "Mỏ dự trù") + order("lydo", "Lý do app dừng") + D.a.map(a => order("hanhvi:" + a.k, "Điểm hành vi " + short(a))).join("")))}
 ${fold("sang", "Chuyển acc", "App sang acc đó ngay rồi tự chạy tiếp", wide(D.a.map(a => order("sang:" + a.k, "Sang " + who(a))).join("")))}
 ${fold("khac", "Khác", "Chỉ đánh man rợ, dừng hẳn app", wide(order("manro", "Chỉ đánh man rợ") + (D.r === "stop" ? "" : order("dung", "Dừng hẳn app", "stop"))))}</div>
 <div class="s note">Bấm một lệnh thì bảng đóng lại, bot trả lời trong khung chat. Thay đổi chưa lưu cũng được lưu cùng lúc.</div>`;
   }
+};
+const game = () => {                // D.gm: on, off, opening; app bản cũ không gửi thì không hiện
+  const title = {on:"Game đang mở", off:"Game đang tắt", opening:"Đang mở game"}[D.gm], live = D.r === "run", quiet = Date.now() / 1000 - D.t > 900;
+  if (!title) return "";
+  const text = live ? D.gm === "on" ? "" : "App tự mở lại game rồi farm tiếp." : D.gm === "off" && D.r !== "stop" ? "Bấm Chạy tiếp thì app mở game rồi farm." : `${D.gm === "on" ? "Muốn" : "Mở xong app chưa tự farm, muốn"} farm thì bấm ${D.r === "stop" ? "Chạy" : "Chạy tiếp"}.`;
+  return `<div class="row"><div class="grow"><div class="b">${title}</div><div class="s">${text} Xem lúc ${ampm(D.t)}.${quiet && D.gm !== "on" ? ` <span class="bad">App chưa gửi số mới, nếu app đã tắt thì phải bật app trước.</span>` : ""}</div></div>${D.gm === "off" && D.r === "stop" && can ? order("mogame", "Mở game") : ""}</div>`;
 };
 const faults = a => (a.e || []).length ? `<div class="card"><div class="row b">Lý do lỗi, ${who(a)}</div>${a.e.map(([k, why, again]) => `<div class="row ${(a.t.find(t => t[0] === k) || [])[4] ? "hot" : ""}">${icon(k)}<div class="grow"><div class="b">${TASKS.find(t => t[0] === k)[1]}</div><div class="s bad">${esc(why)}</div><div class="s">${esc(again)}</div></div></div>`).join("")}</div>` : "";
 const line = ([at, text, bad]) => `<div class="row" style="align-items:flex-start"><span class="s" style="min-width:42px">${esc(at)}</span><div class="grow ${bad ? "bad" : ""}">${say(text)}</div></div>`;
