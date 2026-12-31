@@ -496,6 +496,7 @@ function takeLanes(got, keep) {     // số liệu mới: đạo nào đang ch�
   const next = JSON.parse(JSON.stringify(now));
   if (keep && lan) for (const k of Object.keys(next)) next[k].forEach((d, n) => { if (lan[k] && !d.run && laneEdited(k, n)) next[k][n] = {...lan[k][n], run:0, end:0}; });
   lan = next; lanWas = now;
+  Object.values(lan).forEach(oneLevel);
 }
 function laneChange() {             // các acc có đạo đổi việc: 5 chỗ cho 5 đạo, đạo không đổi là null; rỗng là không đổi gì
   if (!lan || !lanWas) return null;
@@ -503,6 +504,12 @@ function laneChange() {             // các acc có đạo đổi việc: 5 ch�
   for (const k of Object.keys(lan)) if (lan[k].some((d, n) => laneEdited(k, n))) out[k] = lan[k].map((d, n) => laneEdited(k, n) ? wire(d) : null);
   return Object.keys(out).length ? out : null;
 }
+const oneLevel = list => {          // các đạo kéo cùng acc đi chung một đường nên cùng cấp man rợ: đang có đạo kéo thì theo đạo đó
+  const go = list.find(d => d.job === "keo" && d.run);
+  if (go) list.forEach(d => { if (d.job === "keo" && !d.run) [d.tu, d.den] = [go.tu, go.den]; });
+};
+const rival = a => D.a.find(o => o !== a && lan[o.k].some(d => hunts2(d) && d.run));          // acc khác đang kéo hay chuyên đánh: mỗi lúc app chỉ dẫn được một acc
+const stops = a => { const o = rival(a); return o && lan[a.k].some((d, n) => hunts2(d) && !d.run && laneEdited(a.k, n)) ? `Bấm lưu thì ${short(o)} sẽ dừng ${lan[o.k].some(d => d.job === "danh" && d.run) ? "đánh" : "kéo"} man rợ, vì mỗi lúc chỉ một acc làm được.` : ""; };
 const starting = () => Object.keys(lan || {}).flatMap(k => lan[k].filter((d, n) => hunts2(d) && !d.run && laneEdited(k, n)));
 function allyTask(a) {              // có đạo ở mỏ liên minh thì nhiệm vụ Mỏ liên minh bật, không có thì tắt
   const has = all => all[a.k].some(d => ends2(d) === "ally"), old = was.find(o => o.k === a.k), on = has(lan) === has(lanWas) ? !old.o.includes("ally") : has(lan);          // acc không đổi gì về mỏ liên minh thì giữ như app đang có
@@ -519,7 +526,7 @@ function leave(but, k, only) {      // đạo khác đang giữ việc k thì nh
   return out;
 }
 function assign(job) {              // chọn việc cho đạo đang mở
-  const a = D.a[cur], list = lan[a.k], d = list[lane], old = ends2(d), others = list.filter(o => o !== d), same2 = others.find(o => o.job === job);
+  const a = D.a[cur], list = lan[a.k], d = list[lane], old = ends2(d), others = list.filter(o => o !== d), same2 = others.find(o => o.job === job && o.run) || others.find(o => o.job === job);
   word = "";
   if (d.job === job) return;
   if (["keo","danh"].includes(job)) {
@@ -529,6 +536,7 @@ function assign(job) {              // chọn việc cho đạo đang mở
     for (const o of others) if (o.job === other) { o.job = o.then; word = `Một acc chỉ kéo hoặc chuyên đánh, nên các đạo ${LANE_NAME[other]} trở lại việc trước đó.`; }
     if (same2) for (const k of ["gio","ap","tu","den"]) d[k] = same2[k];
     if (job === "keo") { const used = others.filter(o => o.job === "keo").map(o => o.doi); if (!d.doi || used.includes(d.doi)) d.doi = [lane + 1, ...PULL_TEAMS].find(t => !used.includes(t)); }
+    for (const o of D.a) if (o !== a) lan[o.k].forEach(x => { if (hunts2(x) && !x.run) { x.job = x.then; word = `Mỗi lúc chỉ một acc kéo hoặc đánh man rợ, nên đạo vừa chọn ở ${short(o)} trở lại việc trước đó.`; } });
     d.then = old;
   } else if (job === "ally") {
     if (others.some(o => o.run && o.then === "ally")) { word = "Đã có đạo kéo xong sẽ tới mỏ liên minh, mỗi acc chỉ được một đạo."; return; }
@@ -542,16 +550,16 @@ function assign(job) {              // chọn việc cho đạo đang mở
   d.job = job; d.run = 0; d.end = 0;
   D.a.forEach(allyTask);
 }
-const share = d => { if (d.job === "danh") lan[D.a[cur].k].forEach(o => { if (o.job === "danh") for (const k of ["gio","ap","tu","den"]) o[k] = d[k]; }); };          // các đạo chuyên đánh cùng đánh một con nên dùng chung
-const need1 = d => `${d.job === "keo" ? `Kéo đủ ${d.gio} tiếng tốn chừng ${num(1300 * d.gio)} điểm. ` : ""}Hết giờ hoặc hết điểm thì đạo này về.`;
+const share = d => { if (d.job === "keo") lan[D.a[cur].k].forEach(o => { if (o.job === "keo" && !o.run) [o.tu, o.den] = [d.tu, d.den]; }); if (d.job === "danh") lan[D.a[cur].k].forEach(o => { if (o.job === "danh") for (const k of ["gio","ap","tu","den"]) o[k] = d[k]; }); };          // các đạo chuyên đánh cùng đánh một con nên dùng chung
+const need1 = d => { const many = lan[D.a[cur].k].filter(o => o.job === "keo").length > 1; return `${d.job === "keo" ? `Kéo đủ ${d.gio} tiếng tốn chừng ${num(1300 * d.gio)} điểm. ` : ""}Hết giờ hoặc hết điểm thì đạo này về.${d.job === "keo" && many ? " AP của từng đạo là số gần đúng, vì game chỉ cho biết tổng AP của acc." : ""}`; };
 function laneForm(list, d, n) {     // các chi tiết hiện ra khi chọn Kéo man rợ hoặc Chuyên đánh
   const taken = k => list.findIndex((o, i) => i !== n && o.job === "keo" && o.doi === k), used = PULL_TEAMS.filter(k => taken(k) >= 0);
   const slide = (k, name, text, [min, max], step, low, high) => `<div class="part"><div class="two"><span class="b">${name}</span><span class="b on" id="lt-${k}">${text}</span></div><input class="hours" type="range" min="${min}" max="${max}" step="${step}" value="${d[k]}" data-lan="${k}" aria-label="${name}" aria-valuetext="${text}"><div class="two s"><span>${low}</span><span>${high}</span></div></div>`;
-  const list2 = (k, name, some) => `<label class="s">${name} <select data-lan="${k}" aria-label="${name}">${some.map(([v, text]) => `<option value="${v}" ${d[k] === v ? "selected" : ""}>${text}</option>`).join("")}</select></label>`, levels = PULL_LEVELS.map(v => [v, v]);
+  const list2 = (k, name, some) => `<label class="s">${name} <select data-lan="${k}" aria-label="${name}">${some.map(([v, text]) => `<option value="${v}" ${d[k] === v ? "selected" : ""}>${text}</option>`).join("")}</select></label>`, levels = PULL_LEVELS.map(v => [v, v]), lead = list.findIndex((o, i) => i !== n && o.job === "keo" && o.run), pair2 = d.job === "keo" && list.filter(o => o.job === "keo").length > 1;
   const after = LANE_JOBS.filter(([k]) => !["keo","danh"].includes(k) && (k === d.then || !(k === "ally" && list.some(o => o !== d && ends2(o) === "ally")) && !(k === "gem" && D.a.some(a => a.k !== D.a[cur].k && lan[a.k].some(o => ends2(o) === "gem")))));
-  return slide("gio", d.job === "keo" ? "Thời gian kéo" : "Thời gian đánh", d.gio + " tiếng", PULL_HOURS, 1, PULL_HOURS[0] + " tiếng", PULL_HOURS[1] + " tiếng") + slide("ap", "AP dùng", bottles(d), PULL_BOTTLES, 1000, "Chỉ miễn phí", num(PULL_BOTTLES[1])) + `<div class="s part" id="lcan">${need1(d)}</div>
+  return (stops(D.a[cur]) ? `<div class="s bad part">${stops(D.a[cur])}</div>` : "") + slide("gio", d.job === "keo" ? "Thời gian kéo" : "Thời gian đánh", d.gio + " tiếng", PULL_HOURS, 1, PULL_HOURS[0] + " tiếng", PULL_HOURS[1] + " tiếng") + slide("ap", "AP dùng", bottles(d), PULL_BOTTLES, 1000, "Chỉ miễn phí", num(PULL_BOTTLES[1])) + `<div class="s part" id="lcan">${need1(d)}</div>
 ${d.job === "keo" ? `<div class="part"><div class="b">Đạo quân (đội lưu sẵn trong game)</div><div class="pick teams">${PULL_TEAMS.map(k => `<button data-do="lteam" data-v="${k}" class="${d.doi === k ? "x" : ""}" aria-pressed="${d.doi === k}" ${taken(k) >= 0 ? "disabled" : ""}>Đội ${k}</button>`).join("")}</div>${used.length ? `<div class="s" style="margin-top:6px">${used.map(k => `Đội ${k} đã dùng cho Đạo ${taken(k) + 1}`).join(", ")}.</div>` : ""}</div>` : `<div class="s part">Các đạo Chuyên đánh của acc này cùng đánh một con, nên dùng chung thời gian, AP và cấp.</div>`}
-<div class="part"><div class="b">Cấp man rợ</div><div style="display:flex;gap:16px">${list2("tu", "Từ cấp", levels)}${list2("den", "Đến cấp", levels)}</div></div>
+<div class="part"><div class="b">Cấp man rợ</div><div style="display:flex;gap:16px">${d.job === "keo" && lead >= 0 ? `<span class="s">Cấp ${d.tu} đến ${d.den}, theo Đạo ${lead + 1} đang kéo</span>` : list2("tu", "Từ cấp", levels) + list2("den", "Đến cấp", levels)}</div>${pair2 && lead < 0 ? `<div class="s" style="margin-top:6px">Các đạo kéo cùng acc dùng chung cấp.</div>` : ""}</div>
 <div class="part"><div class="b">Xong thì làm gì</div>${list2("then", "Đạo này chuyển sang", after)}</div>`;
 }
 function laneRow(a, d, n) {
@@ -567,7 +575,7 @@ function lanesView() {
   const a = D.a[cur], list = lan[a.k], ap = list.filter((d, n) => d.job === "keo" || d.job === "danh" && list.findIndex(o => o.job === "danh") === n).reduce((n, d) => n + d.ap, 0), kinds = list.map(ends2), rules = [...(kinds.some(mineable) ? GOODS_RULES.map(([k, name, some]) => [k, k === "quan" ? "Số lính mỗi đạo đào lúa, gỗ, đá, vàng" : name, some]) : []), ...(kinds.includes("gem") ? GEM_RULES.filter(r => !kinds.some(mineable) || ["xa","linh"].includes(r[0])).map(([k, name, some]) => [k, k === "linh" ? "Số lính mỗi đạo đào gem" : name, some]) : [])];
   const back = backs([a]), called = a.hv && a.hv < 3;
   return `${seg()}<div class="card">${list.map((d, n) => laneRow(a, d, n)).join("")}</div>
-<div class="s note" role="status">${word || (ap ? `Acc này dùng thêm nhiều nhất ${num(ap)} AP từ bình.` : "Bấm vào một đạo để chọn việc cho đạo đó.")}</div>
+<div class="s note" role="status">${word || stops(a) || (ap ? `Acc này dùng thêm nhiều nhất ${num(ap)} AP từ bình.` : "Bấm vào một đạo để chọn việc cho đạo đó.")}</div>
 ${back && !called ? `<div class="card">${fold("ve", "Gọi quân về", "Chọn từng đạo đang farm, hoặc gọi hết", "")}</div>` : ""}${back && (called || open === "ve") ? back : ""}
 <div class="card">${fold("dk", "Điều kiện farm", "Mức mỏ, số lính, tầm tìm gem", rules.map(r => choose(...r)).join("") || `<div class="row s">Acc này chưa có đạo nào đi farm.</div>`)}
 <button class="row ${a.f ? "lit" : ""}" data-do="fight" data-i="${cur}" role="switch" aria-checked="${!!a.f}"><span class="grow"><span class="b" style="display:block">Đánh man rợ trước khi farm</span><span class="s">${a.f ? "Đầy AP thì đánh hết rồi mới farm" : "Chỉ farm, đầy AP cũng bỏ qua"}</span></span>${tick()}</button></div>
